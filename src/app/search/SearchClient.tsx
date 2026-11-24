@@ -7,7 +7,7 @@ import { ProductCard, ProductRow } from "@/components/ProductCard";
 import { ShieldIcon, TrustBadge } from "@/components/TrustBadge";
 import {
   categories, delivered, districts, pageBySlug, pages, products, productsOfPage,
-  tierRank, type TrustTier,
+  tierRank,
 } from "@/lib/data";
 
 type SortKey = "relevance" | "price-asc" | "price-desc" | "trust" | "fastest" | "rating";

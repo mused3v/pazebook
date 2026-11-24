@@ -3,7 +3,6 @@ import { delivered, pageBySlug, taka, type Product } from "@/lib/data";
 import { ShieldIcon, Stars, TrustBadge } from "./TrustBadge";
 
 export function ProductTile({ product }: { product: Product }) {
-  const page = pageBySlug(product.pageSlug)!;
   return (
     <div className="product-tile" style={{ ["--hue" as string]: product.hue }} aria-hidden="true">
       <span>{product.title.charAt(0)}</span>
