@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { delivered, pageBySlug, taka, type Product } from "@/lib/data";
-import { ShieldIcon, Stars, TrustBadge } from "./TrustBadge";
+import { TrustBadge } from "./TrustBadge";
 
 export function ProductTile({ product }: { product: Product }) {
   return (
@@ -10,14 +10,14 @@ export function ProductTile({ product }: { product: Product }) {
   );
 }
 
-/** Card used in grids (landing, page profile, mobile results). */
+/** Card used in grids (landing, page profile, mobile results).
+    Calm by rule: photo, name, price, ONE trust signal — nothing else. */
 export function ProductCard({ product }: { product: Product }) {
   const page = pageBySlug(product.pageSlug)!;
   return (
     <article className="product-card">
       <Link href={`/product/${product.id}`} className="product-card-media">
         <ProductTile product={product} />
-        {product.discountPct > 0 && <span className="offer-tag">−{product.discountPct}% offer</span>}
       </Link>
       <div className="product-card-body">
         <Link href={`/product/${product.id}`} className="product-card-title">
@@ -27,21 +27,10 @@ export function ProductCard({ product }: { product: Product }) {
           <Link href={`/page/${page.slug}`}>{page.name}</Link>
           <TrustBadge tier={page.tier} score={page.trustScore} />
         </div>
-        <div className="product-card-meta">
-          <Stars rating={product.rating} /> {product.rating} · {product.ordersCompleted} orders · {product.deliveryDays}
-        </div>
         <p className="price-line">
-          <strong>{taka(product.price)}</strong> + {taka(product.deliveryCharge)} delivery ={" "}
-          <strong className="price-total">{taka(delivered(product))} total</strong>
+          <strong className="price-total">{taka(delivered(product))}</strong>{" "}
+          <span style={{ color: "var(--ink-faint)" }}>total, incl. delivery</span>
         </p>
-        <div className="tag-row">
-          {product.protectedAvailable && (
-            <span className="tag tag-protected">
-              <ShieldIcon size={12} /> Protected Payment
-            </span>
-          )}
-          {product.codAvailable && <span className="tag">COD available</span>}
-        </div>
       </div>
     </article>
   );
@@ -60,17 +49,7 @@ export function ProductRow({ product }: { product: Product }) {
           {product.title}
         </Link>
         <div className="product-card-meta">
-          <Stars rating={product.rating} /> {product.rating} · {product.ordersCompleted} completed orders
-          {product.discountPct > 0 && <span className="offer-inline"> · −{product.discountPct}% offer</span>}
-        </div>
-        <div className="tag-row">
-          {product.protectedAvailable && (
-            <span className="tag tag-protected">
-              <ShieldIcon size={12} /> Protected Payment
-            </span>
-          )}
-          {product.codAvailable && <span className="tag">COD</span>}
-          <span className="tag">{product.condition}</span>
+          {product.ordersCompleted} completed orders · {product.deliveryDays}
         </div>
       </div>
       <div className="product-row-page">

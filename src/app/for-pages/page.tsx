@@ -11,15 +11,13 @@ export default function ForPages() {
   return (
     <div className="wrap for-pages">
       <section className="section">
-        <h1 className="section-title fp-title" style={{ fontSize: 30 }}>For Page Owners</h1>
+        <h1 className="section-title fp-title" style={{ fontSize: 26 }}>For Page Owners</h1>
         <p className="section-sub" style={{ maxWidth: 640 }}>
-          One login for your whole shop. Connect your Facebook Page the official
-          way, test each service in a safe sandbox first, and switch on a personal
-          AI agent that sells and manages your Page — while you stay in control.
+          One login for your whole shop. Connect your Page the official way, test
+          each service in a sandbox first, then switch on your personal AI agent.
         </p>
         <p className="fp-actions">
           <Link className="btn btn-primary" href="/owner/login">Owner login</Link>
-          <Link className="btn btn-outline" href="/owner">Open the dashboard</Link>
         </p>
       </section>
 
@@ -47,7 +45,7 @@ export default function ForPages() {
 
       <section className="section">
         <h2 className="section-title">Services for your Page</h2>
-        <p className="section-sub">Switch each one ON or OFF per Page, from your dashboard.</p>
+        <p className="section-sub">Switch each one on or off per Page, from your dashboard.</p>
         <div className="owner-grid">
           {DEMO_SERVICES.map((s) => (
             <div className="owner-card" key={s.id}>
@@ -62,11 +60,10 @@ export default function ForPages() {
         <h2 className="section-title">Your agent, your rules</h2>
         <p className="section-sub" style={{ maxWidth: 640 }}>
           Edit your catalogue, prices, tone and replies yourself — changes apply
-          instantly. Your Page data stays private to your Page, and a mobile app
-          on the same account is coming later.
+          instantly. Your Page data stays private to your Page.
         </p>
-        <p className="fp-actions">
-          <Link className="btn btn-primary" href="/owner/login">Start with the demo login</Link>
+        <p>
+          <Link href="/owner/login">Try the demo login →</Link>
         </p>
       </section>
     </div>

@@ -7,29 +7,23 @@ export default function Footer() {
         <div>
           <p className="footer-brand">pazebook</p>
           <p className="footer-note">
-            Search Facebook Page shops, compare delivered prices, check Page trust — and pay through
+            Compare Facebook Page shops by delivered price and trust — and pay through
             Protected Payment, where the seller is paid only after you confirm delivery.
+          </p>
+          <p className="footer-note" style={{ marginTop: 8 }}>
+            Demo prototype — products, Pages and scores are demo data; no real money moves.
           </p>
         </div>
         <div>
-          <p className="footer-head">Trust &amp; Safety</p>
+          <p className="footer-head">Explore</p>
+          <Link href="/search">Search products</Link>
           <Link href="/escrow">How Protected Payment works</Link>
           <Link href="/premium">Free vs Premium</Link>
-          <Link href="/search?tab=pages">Verified Pages</Link>
         </div>
         <div>
           <p className="footer-head">For Page owners</p>
-          <Link href="/for-pages">Claim your Page</Link>
+          <Link href="/for-pages">For Page Owners</Link>
           <Link href="/owner/login">Owner login</Link>
-          <Link href="/escrow">Get the Protected Payment badge</Link>
-          <Link href="/premium">Seller Premium — faster payout</Link>
-        </div>
-        <div>
-          <p className="footer-head">Demo note</p>
-          <p className="footer-note">
-            This is a design prototype. Products, Pages, scores and orders are realistic demo data —
-            no real money moves and no real Facebook data is shown.
-          </p>
         </div>
       </div>
     </footer>

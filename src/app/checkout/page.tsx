@@ -34,8 +34,10 @@ function CheckoutInner() {
           </p>
           <div className="action-row" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/order" className="btn btn-primary">Track this order</Link>
-            <Link href="/search" className="btn btn-outline">Continue shopping</Link>
           </div>
+          <p style={{ marginTop: 10 }}>
+            <Link href="/search">Continue shopping →</Link>
+          </p>
           <p style={{ fontSize: 13.5, color: "var(--ink-faint)" }}>Demo checkout — no real payment was taken.</p>
         </div>
       </div>
@@ -70,13 +72,12 @@ function CheckoutInner() {
             <label className={`pay-option ${method === "protected" ? "selected" : ""}`}>
               <input type="radio" name="pay" checked={method === "protected"} onChange={() => setMethod("protected")} />
               <span>
-                <strong style={{ color: "var(--trust)", display: "flex", gap: 6, alignItems: "center" }}>
+                <strong style={{ display: "flex", gap: 6, alignItems: "center" }}>
                   <ShieldIcon /> Protected Payment — recommended · free
                 </strong>
                 <span style={{ fontSize: 14.5, color: "var(--ink-soft)" }}>
-                  Pay by bKash / Nagad / card. Pazebook holds your {taka(total)} safely. The seller is paid only
-                  after you confirm you&apos;ve received your order — or automatically when the protection window
-                  ends. Covered up to ৳10,000 on Free; Premium raises cover to ৳100,000.
+                  Pay by bKash / Nagad / card. Pazebook holds your {taka(total)} — the seller is paid only
+                  after you confirm delivery.
                 </span>
               </span>
             </label>
@@ -92,7 +93,7 @@ function CheckoutInner() {
               </span>
             </label>
 
-            <button className="btn btn-trust" style={{ width: "100%", marginTop: 6 }} onClick={() => setStage("held")}>
+            <button className="btn btn-primary" style={{ width: "100%", marginTop: 6 }} onClick={() => setStage("held")}>
               {method === "protected" ? `Pay ${taka(total)} with Protected Payment` : "Place COD order"}
             </button>
             <p style={{ fontSize: 13, color: "var(--ink-faint)", textAlign: "center" }}>
@@ -113,7 +114,7 @@ function CheckoutInner() {
           <div className="kv"><span>Protected Payment</span><strong className="free-note">FREE</strong></div>
           <div className="kv"><span><strong>Total</strong></span><strong style={{ fontSize: 18 }}>{taka(total)}</strong></div>
           <p style={{ fontSize: 13.5, color: "var(--ink-faint)" }}>
-            This total is final — no new fees appear after this screen. Delivery in {product.deliveryDays}.
+            Final total — no fees after this screen.
           </p>
         </aside>
       </div>

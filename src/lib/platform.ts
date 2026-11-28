@@ -61,6 +61,52 @@ export const DEMO_PAGES: PPage[] = [
   },
 ];
 
+/* ---------------- Dashboard demo dataset ----------------
+   Deterministic per Page and consistent with the catalogue: every order
+   total = product price × qty + that Page's delivery charge. */
+export interface PDashOrder { id: string; customer: string; product: string; qty: number; total: number; status: "Pending" | "Confirmed" | "Shipped" | "Delivered"; time: string }
+export interface PDash {
+  series30: number[]; orders: PDashOrder[];
+  activity: { text: string; time: string }[];
+  ordersToday: number; revenueToday: number; changePct: number;
+  messagesAnswered: number; responseTime: string; pendingDeliveries: number;
+}
+function hashCode(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return Math.abs(h); }
+function rng(seed: number) { let a = seed; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+export function demoDashboard(page: PPage): PDash {
+  const rand = rng(hashCode(page.id) + 7);
+  const avg = page.products.reduce((a, p) => a + p.Price, 0) / Math.max(1, page.products.length);
+  const series30 = Array.from({ length: 30 }, () => Math.round((avg * (5 + rand() * 9)) / 50) * 50);
+  const revenueToday = series30[29];
+  const ordersToday = Math.max(4, Math.round(revenueToday / avg));
+  const changePct = Math.round(((series30[29] - series30[28]) / series30[28]) * 100);
+  const customers = ["Rahima K.", "Tanvir H.", "Nusrat J.", "Arif C.", "Farhana S.", "Mehedi R.", "Sharmin A.", "Rakibul I."];
+  const statuses: PDashOrder["status"][] = ["Delivered", "Shipped", "Confirmed", "Pending", "Delivered", "Shipped", "Confirmed", "Delivered"];
+  const times = ["11:42 AM", "11:15 AM", "10:58 AM", "10:31 AM", "9:47 AM", "9:12 AM", "Yesterday", "Yesterday"];
+  const orders: PDashOrder[] = statuses.map((status, i) => {
+    const p = page.products[i % page.products.length];
+    const qty = (i % 2) + 1;
+    const delivery = i % 3 === 2 ? page.config.deliveryOutside : page.config.deliveryInside;
+    return { id: `SH-${1043 - i}`, customer: customers[i], product: p.Name, qty, total: p.Price * qty + delivery, status, time: times[i] };
+  });
+  const p0 = page.products[0];
+  const activity = [
+    { text: `Agent answered a price question — ${p0.Name}`, time: "2 min ago" },
+    { text: `COD confirmed — order ${orders[1].id}, ${orders[1].product}`, time: "18 min ago" },
+    { text: `Delivery update sent — order ${orders[0].id} marked delivered`, time: "41 min ago" },
+    { text: `Agent handed a wholesale question to you`, time: "1 hr ago" },
+    { text: `Low-stock alert — ${page.products.reduce((a, b) => (a.Stock < b.Stock ? a : b)).Name}`, time: "2 hrs ago" },
+  ];
+  return {
+    series30, orders, activity,
+    ordersToday, revenueToday, changePct,
+    messagesAnswered: 64 + (hashCode(page.id) % 40),
+    responseTime: `~${1 + (hashCode(page.id) % 2)} min`,
+    pendingDeliveries: orders.filter((o) => o.status === "Shipped" || o.status === "Pending").length,
+  };
+}
+
 export function getToken(): string | null {
   try { return localStorage.getItem("pz_owner_token"); } catch { return null; }
 }

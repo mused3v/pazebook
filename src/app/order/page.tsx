@@ -65,13 +65,13 @@ export default function OrderPage() {
         {state === "delivered" && (
           <>
             <p>
-              <span className="countdown-chip">⏳ Auto-release in {d}d {h}h {m}m</span>{" "}
+              <span className="countdown-chip">Auto-release in {d}d {h}h {m}m</span>{" "}
               <span style={{ fontSize: 14, color: "var(--ink-soft)" }}>
                 If you don&apos;t act, the seller is paid automatically when this countdown ends.
               </span>
             </p>
             <div className="action-row" style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
-              <button className="btn btn-trust" onClick={() => setState("released")}>
+              <button className="btn btn-primary" onClick={() => setState("released")}>
                 I received it — release payment to seller
               </button>
               <button className="btn btn-danger-outline" onClick={() => setState("disputed")}>
@@ -79,7 +79,7 @@ export default function OrderPage() {
               </button>
             </div>
             <div className="field" style={{ maxWidth: 340, marginTop: 14 }}>
-              <label htmlFor="reason">If there is a problem, tell us why (used by the dispute button)</label>
+              <label htmlFor="reason">Problem reason</label>
               <select id="reason" value={reason} onChange={(e) => setReason(e.target.value)}>
                 <option>Wrong item received</option>
                 <option>Item damaged or broken</option>

@@ -12,7 +12,7 @@ export default function HomePage() {
 
   return (
     <>
-      {/* 1-line proposition + search hero + trust strip */}
+      {/* Hero: headline + search + one quiet trust line */}
       <section className="hero">
         <div className="wrap">
           <h1 className="hero-prop">
@@ -27,13 +27,9 @@ export default function HomePage() {
               </Link>
             ))}
           </div>
-          <div className="trust-strip">
-            <span>
-              <ShieldIcon /> Protected Payment — seller is paid only after you confirm delivery
-            </span>
-            <span>Verified Pages with public Trust Scores</span>
-            <span>COD available on most Pages</span>
-          </div>
+          <p className="trust-line">
+            <ShieldIcon /> Protected Payment — the seller is paid only after you confirm delivery.
+          </p>
         </div>
       </section>
 
@@ -52,11 +48,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured / trending products */}
+      {/* Trending products */}
       <section className="section">
         <div className="wrap">
-          <h2 className="section-title">Trending products from Facebook Pages</h2>
-          <p className="section-sub">Every price shows the delivery charge — the total is what you actually pay.</p>
+          <h2 className="section-title">Trending products</h2>
+          <p className="section-sub">Prices include delivery — the total is what you pay.</p>
           <div className="card-grid">
             {trending.map((p) => (
               <ProductCard key={p.id} product={p} />
@@ -65,32 +61,27 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* How escrow protection works */}
+      {/* How Protected Payment works — one calm band, details on /escrow */}
       <section className="section">
         <div className="wrap">
           <div className="escrow-band">
-            <h2 className="section-title">
-              How Protected Payment works <span style={{ color: "var(--gold)" }}>· Escrow, in plain words</span>
-            </h2>
+            <h2 className="section-title">How Protected Payment works</h2>
             <p className="section-sub">
-              Your money is held safely by Pazebook — not paid to the seller — until you confirm you received
-              your order. Protection is <strong>free on every eligible order</strong>. It is never sold.
+              Pazebook holds your money — the seller is paid only after you confirm delivery.
+              Protection is free on every eligible order.
             </p>
             <EscrowStepper current={2} />
-            <p style={{ color: "var(--ink-soft)", maxWidth: 720 }}>
-              If you don&apos;t act, the seller is paid automatically after the protection window ends — the
-              countdown is always shown on your order page, and you can report a problem or extend protection
-              from the same place. <Link href="/escrow">See the full escrow guide →</Link>
+            <p style={{ marginBottom: 0 }}>
+              <Link href="/escrow">How it works, in full →</Link>
             </p>
           </div>
         </div>
       </section>
 
-      {/* Verified Pages strip */}
+      {/* Verified Pages */}
       <section className="section">
         <div className="wrap">
           <h2 className="section-title">Verified Pages near you</h2>
-          <p className="section-sub">Identity and trade licence checked by Pazebook. Scores come from completed, protected orders.</p>
           <div className="card-grid">
             {verifiedPages.map((p) => (
               <article key={p.slug} className="panel" style={{ padding: 16 }}>
@@ -106,8 +97,8 @@ export default function HomePage() {
                   </div>
                 </div>
                 <p style={{ color: "var(--ink-soft)", fontSize: 14, margin: "10px 0 0" }}>
-                  {p.district} · {p.ordersCompleted.toLocaleString()} completed orders · On-time {p.onTimePct}% ·{" "}
-                  {productsOfPage(p.slug).length} products listed
+                  {p.district} · {p.ordersCompleted.toLocaleString()} completed orders ·{" "}
+                  {productsOfPage(p.slug).length} products
                 </p>
               </article>
             ))}
@@ -115,34 +106,19 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Premium strip */}
-      <section className="section">
-        <div className="wrap">
-          <div className="panel panel-gold">
-            <h2 className="section-title">Premium is a service level — never a safety fee</h2>
-            <p style={{ color: "var(--ink-soft)", maxWidth: 760 }}>
-              Protected Payment, Trust Scores and dispute filing are <span className="free-note">free for everyone</span>.
-              Premium adds a higher cover cap (up to ৳100,000), priority dispute decisions within 24 hours, faster
-              seller payout, and a Trusted-Customer fast-track you <em>earn</em> through successful orders.{" "}
-              <Link href="/premium">Compare Free vs Premium →</Link>
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Seller CTA */}
+      {/* Seller CTA — the one secondary action on the page */}
       <section className="section" style={{ paddingBottom: 8 }}>
         <div className="wrap">
           <div className="panel seller-cta" style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
             <div>
               <h2 className="section-title" style={{ marginBottom: 4 }}>Sell on a Facebook Page?</h2>
               <p style={{ color: "var(--ink-soft)", margin: 0, maxWidth: 620 }}>
-                Claim your Page, get verified, and offer Protected Payment — buyers trust you more, and you get a
-                “payment secured — ship now” signal instead of fake COD orders.
+                Claim your Page and offer Protected Payment — buyers trust you more, and you get
+                real orders instead of fake COD bookings.
               </p>
             </div>
-            <Link href="/escrow" className="btn btn-gold">
-              Get Verified / Claim your Page
+            <Link href="/for-pages" className="btn btn-primary">
+              For Page Owners
             </Link>
           </div>
         </div>

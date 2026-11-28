@@ -30,9 +30,8 @@ export default function OwnerLogin() {
       <section className="section login-shell" style={{ maxWidth: 440, margin: "0 auto", paddingBottom: 56 }}>
         <h1 className="section-title">Page Owner Login</h1>
         <p className="section-sub">
-          Demo login for testing the platform: any email with password{" "}
-          <strong>demo</strong> (pre-filled). Real owner accounts come with the
-          full launch. We will never ask for your Facebook password or any key.
+          Demo login: any email, password <strong>demo</strong> (pre-filled).
+          We never ask for your Facebook password.
         </p>
         <form onSubmit={submit} className="owner-card login-form" style={{ display: "grid", gap: 12 }}>
           <label>

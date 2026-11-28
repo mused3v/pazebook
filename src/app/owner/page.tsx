@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  DEMO_PAGES, fetchContentIdeas, fetchOrders, fetchPages, fetchReceptionistScript,
+  DEMO_PAGES, demoDashboard, fetchContentIdeas, fetchOrders, fetchPages, fetchReceptionistScript,
   fetchReport, fetchServices, getToken, sandboxChat, toggleService,
   type PPage, type PService,
 } from "@/lib/platform";
@@ -41,13 +41,28 @@ function localReply(page: PPage, s: Sess, input: { payload?: string; text?: stri
     const phone = (text.match(/01\d{9}/) || [""])[0];
     if (!phone) { send("Phone number ta pelam na apu/bhaiya. 01 diye shuru 11 digit number shoho naam ar address ta abar likhun."); return out; }
     const total = s.total || 0; Object.keys(s).forEach((k) => delete (s as any)[k]); s.step = "done";
-    send(`Order confirm hoyeche! (Demo sandbox order — not saved to a live shop)\nTotal COD: ${money(total)} — delivery man ke payment korben.\nDhonnobad!`);
+    send(`Order confirm hoyeche!\nTotal COD: ${money(total)} — delivery man ke payment korben.\nDhonnobad!`);
     return out;
   }
   if (["hi", "hello", "salam", "price", "dam"].includes(text.toLowerCase())) { list(); return out; }
   const ex = page.examples.find((e) => text.toLowerCase().includes(e.Question.replace("?", "").split(" ")[0].toLowerCase()));
-  send(ex ? ex.Answer : "Ek minute apu/bhaiya, seller ke check kore janacchi. (Sandbox: typed questions use Gemini on the live backend.)");
+  send(ex ? ex.Answer : "Ek minute apu/bhaiya, seller ke check kore janacchi.");
   return out;
+}
+
+function SalesChart({ series, days }: { series: number[]; days: number }) {
+  const data = series.slice(-days);
+  const max = Math.max(...data) * 1.15;
+  const W = 300, H = 118, base = 104, bw = W / data.length;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="chart-svg" role="img" aria-label={`Sales, last ${days} days`}>
+      <line x1="0" y1={base} x2={W} y2={base} stroke="var(--line)" strokeWidth="1" />
+      {data.map((v, i) => {
+        const h = Math.max(3, (v / max) * 92);
+        return <rect key={i} x={i * bw + bw * 0.18} y={base - h} width={bw * 0.64} height={h} rx="2.5" fill="var(--brand)" opacity={i === data.length - 1 ? 1 : 0.55}><title>{money(v)}</title></rect>;
+      })}
+    </svg>
+  );
 }
 
 export default function OwnerDashboard() {
@@ -61,12 +76,15 @@ export default function OwnerDashboard() {
   const [report, setReport] = useState<string>("");
   const [ideas, setIdeas] = useState<any[] | null>(null);
   const [script, setScript] = useState<string>("");
-  const [orders, setOrders] = useState<any[] | null>(null);
+  const [apiOrders, setApiOrders] = useState<any[] | null>(null);
   const [connectMsg, setConnectMsg] = useState("");
   const [nav, setNav] = useState("home");
+  const [period, setPeriod] = useState<7 | 30>(7);
+  const [orderFilter, setOrderFilter] = useState("All");
   const sess = useRef<Sess>({ step: "start" });
   const chatRef = useRef<HTMLDivElement>(null);
   const page = pages.find((p) => p.id === pageId) || pages[0];
+  const dash = useMemo(() => (page ? demoDashboard(page) : null), [page]);
 
   useEffect(() => {
     const el = chatRef.current;
@@ -87,7 +105,7 @@ export default function OwnerDashboard() {
     })();
   }, [router]);
 
-  useEffect(() => { sess.current = { step: "start" }; setMsgs([]); setReport(""); setIdeas(null); setScript(""); setOrders(null); }, [pageId]);
+  useEffect(() => { sess.current = { step: "start" }; setMsgs([]); setReport(""); setIdeas(null); setScript(""); setApiOrders(null); setOrderFilter("All"); }, [pageId]);
 
   async function act(input: { payload?: string; text?: string }, label?: string) {
     if (label) setMsgs((m) => [...m, { from: "user", text: label }]);
@@ -104,14 +122,18 @@ export default function OwnerDashboard() {
     await toggleService(page.id, serviceId, on);
   }
 
+  function updateConfig(patch: Partial<PPage["config"]>) {
+    setPages((ps) => ps.map((p) => (p.id === page.id ? { ...p, config: { ...p.config, ...patch } } : p)));
+  }
+
   async function loadReport() {
     const r = await fetchReport(page.id);
     if (r?.report) setReport(r.report);
-    else {
-      const o = orders || [];
-      setReport(`Daily report — ${page.name} (demo data)\nOrders in sandbox session: ${o.length}\nLow stock (<6): ${page.products.filter((x) => x.Stock < 6).map((x) => `${x.Name} (${x.Stock})`).join(", ") || "none"}\n[Draft only — owner reviews before it is sent anywhere]`);
+    else if (dash) {
+      const low = page.products.filter((x) => x.Stock < 6);
+      setReport(`Daily report — ${page.name}\nOrders today: ${dash.ordersToday} · Revenue: ${money(dash.revenueToday)}\nMessages answered by agent: ${dash.messagesAnswered}\nLow stock: ${low.map((x) => `${x.Name} (${x.Stock} left)`).join(", ") || "none"}\n(Draft — not sent)`);
     }
-    setOrders(await fetchOrders(page.id));
+    setApiOrders(await fetchOrders(page.id));
   }
 
   async function loadIdeas() {
@@ -122,10 +144,10 @@ export default function OwnerDashboard() {
 
   async function loadScript() {
     const s = await fetchReceptionistScript(page.id);
-    setScript(s || `Assalamu Alaikum, ${page.name} te call korar jonno dhonnobad. Ami kivabe help korte pari? Appointment / order er jonno apnar naam ar phone number ta bolun, ami confirm kore dicchi. [Sandbox script preview — no real call is made]`);
+    setScript(s || `Assalamu Alaikum, ${page.name} te call korar jonno dhonnobad. Ami kivabe help korte pari? Appointment / order er jonno apnar naam ar phone number ta bolun, ami confirm kore dicchi. (Script preview)`);
   }
 
-  if (!page) return <div className="wrap"><section className="section">Loading…</section></div>;
+  if (!page || !dash) return <div className="wrap"><section className="section">Loading…</section></div>;
 
   const NAV = [
     { id: "home", label: "Home", icon: "⌂" },
@@ -134,49 +156,140 @@ export default function OwnerDashboard() {
     { id: "agent", label: "Agent", icon: "✦" },
     { id: "orders", label: "Orders", icon: "☰" },
   ];
+  const periodTotal = dash.series30.slice(-period).reduce((a, b) => a + b, 0);
+  const lowStock = page.products.filter((x) => x.Stock < 6);
+  const shownOrders = dash.orders.filter((o) => orderFilter === "All" || o.status === orderFilter);
 
   return (
     <div className="wrap owner-shell">
       <div className="owner-appbar" aria-hidden="true">
         <span className="owner-appbar-title">My Page Agent</span>
-        <span className="owner-appbar-page">{page.name} · {live ? "Live" : "Demo"}</span>
+        <span className="owner-appbar-page">{page.name}</span>
       </div>
+
+      {/* ---------------- Home: stats, chart, activity, alerts ---------------- */}
       <section className="section owner-section" id="owner-home">
-        <h1 className="section-title" style={{ fontSize: 26 }}>My Page Agent</h1>
-        <p className="section-sub">
-          {live ? "Connected to the live platform API." : "Demo mode — the platform API is not reachable, so built-in demo data is shown and clearly labelled."}{" "}
-          Sandbox only: nothing here posts, emails, pays or refunds.
-        </p>
-        <label className="owner-field-label">
-          My Pages{" "}
-          <select className="owner-input owner-select" value={page.id} onChange={(e) => setPageId(e.target.value)}>
-            {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </label>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+          <h1 className="section-title" style={{ fontSize: 24, margin: 0 }}>My Page Agent</h1>
+          <label className="owner-field-label" style={{ flex: "0 1 300px" }}>
+            <select className="owner-input owner-select" style={{ marginTop: 0 }} value={page.id} onChange={(e) => setPageId(e.target.value)} aria-label="My Pages">
+              {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div className="stat-grid" style={{ marginTop: 18 }}>
+          <div className="stat-card">
+            <div className="stat-label">Orders today</div>
+            <div className="stat-value">{dash.ordersToday}</div>
+            <div className="stat-sub">{dash.changePct >= 0 ? `▲ ${dash.changePct}%` : `▼ ${Math.abs(dash.changePct)}%`} vs yesterday</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Revenue today</div>
+            <div className="stat-value">{money(dash.revenueToday)}</div>
+            <div className="stat-sub">COD + prepaid, all channels</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Messages answered</div>
+            <div className="stat-value">{dash.messagesAnswered}</div>
+            <div className="stat-sub">by your agent today</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Response time</div>
+            <div className="stat-value">{dash.responseTime}</div>
+            <div className="stat-sub">average first reply</div>
+          </div>
+        </div>
+
+        <div className="owner-card" style={{ marginTop: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <h3 style={{ margin: 0 }}>Sales</h3>
+            <div className="seg" role="tablist" aria-label="Chart period">
+              <button className={period === 7 ? "active" : ""} onClick={() => setPeriod(7)}>7 days</button>
+              <button className={period === 30 ? "active" : ""} onClick={() => setPeriod(30)}>30 days</button>
+            </div>
+          </div>
+          <p style={{ margin: "6px 0 10px" }}>
+            <strong>{money(periodTotal)}</strong>{" "}
+            <span style={{ color: "var(--ink-faint)", fontSize: 13.5 }}>last {period} days · avg {money(Math.round(periodTotal / period))}/day</span>
+          </p>
+          <SalesChart series={dash.series30} days={period} />
+        </div>
+
+        <div className="owner-grid" style={{ marginTop: 12 }}>
+          <div className="owner-card">
+            <h3>Recent activity</h3>
+            {dash.activity.map((a, i) => (
+              <div className="dash-row" key={i}>
+                <div className="dash-row-main">
+                  <div className="dash-row-title" style={{ fontWeight: 500 }}>{a.text}</div>
+                  <div className="dash-row-sub">{a.time}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="owner-card">
+            <h3>Needs your attention</h3>
+            {lowStock.map((x) => (
+              <div className="alert-row" key={x.ID}><span className="alert-dot" /><span><strong>{x.Name}</strong> — only {x.Stock} left in stock</span></div>
+            ))}
+            <div className="alert-row"><span className="alert-dot" /><span><strong>{dash.pendingDeliveries} deliveries</strong> still on the way — agent is sending tracking updates</span></div>
+            <div className="alert-row"><span className="alert-dot" /><span><strong>1 message</strong> handed to you by the agent (wholesale question)</span></div>
+          </div>
+        </div>
       </section>
 
+      {/* ---------------- Pages + agent settings ---------------- */}
       <section className="section owner-section" id="owner-pages">
+        <h2 className="section-title">My Page</h2>
         <div className="owner-grid">
           <div className="owner-card">
             <h3>{page.name}</h3>
             <p>{page.description}</p>
-            <p>Connection: <strong>{page.connectState === "demo-connected" ? "Demo connected" : "Not connected"}</strong></p>
+            <p>Connection: <strong>{page.connectState === "demo-connected" || live ? "Connected" : "Not connected"}</strong></p>
             <p>Tone: {page.config.tone} · Language: {page.config.language} · Hours: {page.config.hours}<br />
             Delivery: Dhaka inside {money(page.config.deliveryInside)}, outside {money(page.config.deliveryOutside)}</p>
           </div>
           <div className="owner-card">
             <h3>Connect a Page</h3>
-            <p>Official Meta flow only: you log in on Facebook yourself, choose your Page, and tap Allow. Pazebook never asks for your Facebook password, OTP, or developer key.</p>
-            <button className="btn btn-primary" onClick={() => setConnectMsg("Demo: in production this button opens Facebook's official connect window. No real Page is connected in the sandbox.")}>
+            <p>Official Meta flow only — you log in on Facebook and tap Allow. We never ask for your password or any key.</p>
+            <button className="btn btn-primary" onClick={() => setConnectMsg("Connect opens Facebook's official login window — no Page is connected from this preview.")}>
               Connect with Facebook
             </button>
             {connectMsg && <p>{connectMsg}</p>}
           </div>
+          <div className="owner-card">
+            <h3>Agent settings</h3>
+            <label className="owner-field-label">
+              Welcome message
+              <input className="owner-input" value={page.config.welcome} onChange={(e) => updateConfig({ welcome: e.target.value })} />
+            </label>
+            <label className="owner-field-label" style={{ marginTop: 10, display: "block" }}>
+              Tone
+              <select className="owner-input" value={page.config.tone} onChange={(e) => updateConfig({ tone: e.target.value })}>
+                <option value="friendly">Friendly</option>
+                <option value="formal">Formal</option>
+                <option value="short">Short &amp; direct</option>
+              </select>
+            </label>
+            <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+              <label className="owner-field-label" style={{ flex: 1 }}>
+                Delivery — Dhaka inside (BDT)
+                <input className="owner-input" type="number" min={0} value={page.config.deliveryInside} onChange={(e) => updateConfig({ deliveryInside: Number(e.target.value) || 0 })} />
+              </label>
+              <label className="owner-field-label" style={{ flex: 1 }}>
+                Outside (BDT)
+                <input className="owner-input" type="number" min={0} value={page.config.deliveryOutside} onChange={(e) => updateConfig({ deliveryOutside: Number(e.target.value) || 0 })} />
+              </label>
+            </div>
+            <p style={{ fontSize: 13.5, marginBottom: 0 }}>Changes apply to the test chat below instantly — try Start after editing the welcome message.</p>
+          </div>
         </div>
       </section>
 
+      {/* ---------------- Services ---------------- */}
       <section className="section owner-section" id="owner-services">
-        <h2 className="section-title">Services — test each one, then switch it on</h2>
+        <h2 className="section-title">Services</h2>
         <div className="owner-grid">
           {services.map((s) => (
             <div className="owner-card" key={s.id}>
@@ -192,7 +305,7 @@ export default function OwnerDashboard() {
             </div>
           ))}
         </div>
-        {script && <div className="owner-card" style={{ marginTop: 12 }}><h3>Receptionist — sandbox script</h3><p style={{ whiteSpace: "pre-wrap" }}>{script}</p></div>}
+        {script && <div className="owner-card" style={{ marginTop: 12 }}><h3>Receptionist — script preview</h3><p style={{ whiteSpace: "pre-wrap" }}>{script}</p></div>}
         {ideas && (
           <div className="owner-card" style={{ marginTop: 12 }}>
             <h3>Marketing drafts — your approval needed</h3>
@@ -201,29 +314,49 @@ export default function OwnerDashboard() {
         )}
       </section>
 
+      {/* ---------------- Orders + report ---------------- */}
       <section className="section owner-section" id="owner-orders">
-        <h2 className="section-title">Orders &amp; daily report</h2>
-        <p className="section-sub">A draft for your review — it is not sent anywhere until you approve it.</p>
-        {!report && <p><button className="btn btn-primary" onClick={loadReport}>Preview today&apos;s report</button></p>}
-        {report && (
-          <div className="owner-card">
-            <h3>Daily report (draft)</h3>
-            <p style={{ whiteSpace: "pre-wrap" }}>{report}</p>
-            {orders && (
-              orders.length === 0
-                ? <p>Orders from the live API this session: 0 — sandbox orders you confirm in the test chat below appear in a live shop, not in demo data.</p>
-                : <div>{orders.map((o, k) => <p className="order-row" key={k}><span>{o.orderId}</span><strong>{money(o.total)}</strong></p>)}</div>
-            )}
+        <h2 className="section-title">Orders</h2>
+        <div className="owner-card">
+          <div className="filter-row" role="tablist" aria-label="Filter orders by status">
+            {["All", "Pending", "Confirmed", "Shipped", "Delivered"].map((f) => (
+              <button key={f} className={orderFilter === f ? "filter-chip active" : "filter-chip"} onClick={() => setOrderFilter(f)}>{f}</button>
+            ))}
           </div>
-        )}
+          {shownOrders.length === 0 ? <p style={{ marginBottom: 0 }}>No {orderFilter.toLowerCase()} orders.</p> : shownOrders.map((o) => (
+            <div className="dash-row" key={o.id}>
+              <span className="avatar-sm" aria-hidden="true">{o.customer.charAt(0)}</span>
+              <div className="dash-row-main">
+                <div className="dash-row-title">{o.product} × {o.qty}</div>
+                <div className="dash-row-sub">{o.customer} · {o.id} · {o.time}</div>
+              </div>
+              <strong style={{ fontVariantNumeric: "tabular-nums" }}>{money(o.total)}</strong>
+              <span className={`pill pill-${o.status.toLowerCase()}`}>{o.status}</span>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          {!report && <p><button className="btn btn-primary" onClick={loadReport}>Preview today&apos;s report</button></p>}
+          {report && (
+            <div className="owner-card">
+              <h3>Daily report (draft)</h3>
+              <p style={{ whiteSpace: "pre-wrap" }}>{report}</p>
+              {apiOrders && apiOrders.length > 0 && (
+                <div>{apiOrders.map((o, k) => <p className="order-row" key={k}><span>{o.orderId}</span><strong>{money(o.total)}</strong></p>)}</div>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
-      <section className="section owner-section" id="owner-agent" style={{ paddingBottom: 48 }}>
-        <h2 className="section-title">Agent test chat — sandbox</h2>
-        <p className="section-sub">Tap like a customer. Only delivery info is typed. This tests {page.name}&apos;s own catalogue — no other Page&apos;s data is ever mixed in.</p>
+      {/* ---------------- Agent test chat ---------------- */}
+      <section className="section owner-section" id="owner-agent" style={{ paddingBottom: 24 }}>
+        <h2 className="section-title">Agent test chat</h2>
+        <p className="section-sub">Tap like a customer — only delivery info is typed. Tests {page.name}&apos;s own catalogue only.</p>
         <div className="owner-card chat-card">
           <div className="chat-box" ref={chatRef}>
-            {msgs.length === 0 && <p className="section-sub">Tap Start to begin the demo conversation.</p>}
+            {msgs.length === 0 && <p className="section-sub">Tap Start to begin the conversation.</p>}
             {msgs.map((m, i) => (
               <div key={i} className={m.from === "bot" ? "chat-msg chat-bot" : "chat-msg chat-user"}>
                 <span style={{ whiteSpace: "pre-wrap" }}>{m.text}</span>
@@ -247,6 +380,7 @@ export default function OwnerDashboard() {
           </div>
           <p style={{ marginTop: 10 }}><Link href="/for-pages">About the owner platform</Link></p>
         </div>
+        <p className="dash-foot">{live ? "Connected to the live platform API." : "Demo data — connect your Page to see live numbers."}</p>
       </section>
 
       <nav className="owner-bottomnav" aria-label="Owner dashboard">

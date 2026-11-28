@@ -36,8 +36,8 @@ const rows: { label: string; free: React.ReactNode; premium: React.ReactNode }[]
   },
   {
     label: "Trusted-Customer status",
-    free: "Earned through successful protected orders (progress shown in your account)",
-    premium: "Earned the same way — Premium accelerates verification steps, it never buys the status",
+    free: "Earned through successful protected orders",
+    premium: "Earned the same way — Premium speeds up verification, it never buys the status",
   },
   {
     label: "Page Transparency & history data",
@@ -49,12 +49,11 @@ const rows: { label: string; free: React.ReactNode; premium: React.ReactNode }[]
 export default function PremiumPage() {
   return (
     <div className="wrap" style={{ paddingTop: 24, maxWidth: 980 }}>
-      <h1 style={{ fontSize: 26 }}>Free vs Premium</h1>
+      <h1 style={{ fontSize: 24 }}>Free vs Premium</h1>
       <p style={{ color: "var(--ink-soft)", maxWidth: 740, marginTop: 0 }}>
-        Read the first rows carefully: <strong>safety is not for sale.</strong> Protected Payment, Trust Scores,
-        dispute filing and refunds are free for every eligible order — the same rule Shopee Guarantee, eBay
-        Money Back Guarantee and AirCover follow. Premium buys a <em>service level</em>: higher cover, faster
-        decisions, faster payout, and an earned Trusted-Customer fast-track.
+        <strong>Safety is not for sale.</strong> Protected Payment, Trust Scores, disputes and refunds are
+        free for every eligible order. Premium buys a <em>service level</em> — higher cover, faster
+        decisions, faster payout.
       </p>
 
       <div className="compare-wrap">
@@ -83,17 +82,17 @@ export default function PremiumPage() {
           <ShieldIcon size={18} /> The integrity rule
         </h2>
         <p style={{ color: "var(--ink-soft)", margin: 0 }}>
-          No payment — from a buyer or a Page — can buy a higher Trust Score, a Verified badge, or the removal
-          of a legitimate negative review. The moment a badge looks bought, every badge on Pazebook becomes
-          worthless. Premium is priced as a monthly service for people who order or sell often; exact pricing
-          will be published before launch and shown next to the benefit it buys — never as a surprise at
-          checkout.
+          No payment can buy a higher Trust Score, a Verified badge, or the removal of a legitimate
+          negative review. Premium pricing will be published before launch, next to the benefit it
+          buys — never as a surprise at checkout.
         </p>
       </div>
 
       <p className="action-row" style={{ marginTop: 18 }}>
-        <Link href="/search?payment=protected" className="btn btn-primary">Start with free Protected Payment</Link>{" "}
-        <Link href="/escrow" className="btn btn-gold">How escrow works</Link>
+        <Link href="/search?payment=protected" className="btn btn-primary">Start with free Protected Payment</Link>
+      </p>
+      <p style={{ marginTop: 4 }}>
+        <Link href="/escrow">How Protected Payment works →</Link>
       </p>
     </div>
   );

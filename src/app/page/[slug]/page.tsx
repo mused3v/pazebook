@@ -68,13 +68,11 @@ export default async function PageProfile({ params }: { params: Promise<{ slug: 
                 <span>{row.label}</span>
                 <span className="score-bar-track"><span className={`score-bar-fill ${barClass(row.bar)}`} style={{ width: `${row.bar}%`, display: "block" }} /></span>
                 <strong style={{ textAlign: "right" }}>{row.display}</strong>
-                <span style={{ gridColumn: "1 / -1", color: "var(--ink-faint)", fontSize: 13, border: "none" }}>{row.note}</span>
               </div>
             ))}
           </div>
           <p style={{ fontSize: 13.5, color: "var(--ink-faint)", marginBottom: 0 }}>
-            A Trust Score can never be bought. It is calculated only from identity checks and real order
-            outcomes, and it falls when performance falls.
+            Calculated from identity checks and real order outcomes — a score can never be bought.
           </p>
         </section>
 
@@ -82,8 +80,7 @@ export default async function PageProfile({ params }: { params: Promise<{ slug: 
         <section className="panel" aria-label="Page history from Meta Transparency">
           <h2 style={{ fontSize: 18 }}>Page history — Meta Transparency</h2>
           <p style={{ color: "var(--ink-soft)", fontSize: 14.5, marginTop: 0 }}>
-            Facts published by Meta that the Page owner cannot change. Shown neutrally — a name change alone
-            is not a warning; a name change plus a category change is flagged.
+            Facts published by Meta — the Page owner cannot change them.
           </p>
           <ul className="timeline">
             <li>
@@ -104,10 +101,6 @@ export default async function PageProfile({ params }: { params: Promise<{ slug: 
               <strong>Meta Verified</strong> — {page.metaVerified ? "Yes, identity confirmed by Meta" : "Not Meta Verified"}
             </li>
           </ul>
-          <p style={{ fontSize: 13.5, color: "var(--ink-faint)" }}>
-            Demo data mirrors the real Meta Page Transparency fields: creation date, previous names, manager
-            countries, merges.
-          </p>
         </section>
       </div>
 
@@ -115,7 +108,7 @@ export default async function PageProfile({ params }: { params: Promise<{ slug: 
       <div className="held-banner" style={{ marginTop: 20 }}>
         <ShieldIcon size={18} />
         {page.protectedAvailable ? (
-          <span>Protected Payment is available on every order from this Page — free. Pazebook holds your money until you confirm delivery.</span>
+          <span>Protected Payment available on every order from this Page — free.</span>
         ) : (
           <span style={{ color: "var(--amber)" }}>This Page has not enabled Protected Payment yet. Orders here are COD only and are not covered — pay the seller directly only if you accept that risk.</span>
         )}
@@ -136,7 +129,7 @@ export default async function PageProfile({ params }: { params: Promise<{ slug: 
       {/* Reviews */}
       <section className="section" style={{ paddingBottom: 16 }}>
         <h2 className="section-title">Reviews from verified orders only</h2>
-        <p className="section-sub">Only buyers with a completed Pazebook order can review. Pages cannot delete or hide reviews.</p>
+        <p className="section-sub">From completed Pazebook orders only.</p>
         <div style={{ display: "grid", gridTemplateColumns: "280px 1fr", gap: 24 }} className="trust-grid">
           <div className="panel" style={{ padding: 16 }}>
             {page.ratingDistribution.map((pct, i) => (
@@ -146,9 +139,6 @@ export default async function PageProfile({ params }: { params: Promise<{ slug: 
                 <span style={{ textAlign: "right" }}>{pct}%</span>
               </div>
             ))}
-            <p style={{ fontSize: 13, color: "var(--ink-faint)", marginBottom: 0 }}>
-              Distribution of {page.ratingCount} verified-order ratings.
-            </p>
           </div>
           <div className="panel" style={{ padding: "4px 20px" }}>
             {page.reviews.map((r) => (

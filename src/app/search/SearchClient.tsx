@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { ProductCard, ProductRow } from "@/components/ProductCard";
-import { ShieldIcon, TrustBadge } from "@/components/TrustBadge";
+import { TrustBadge } from "@/components/TrustBadge";
 import {
-  categories, delivered, districts, pageBySlug, pages, products, productsOfPage,
+  categories, delivered, districts, pageBySlug, pages, products,
   tierRank,
 } from "@/lib/data";
 
@@ -135,7 +135,7 @@ export default function SearchClient() {
 
           {tab === "products" && (
             <>
-              <h3>Delivered price (product + delivery)</h3>
+              <h3>Max delivered price</h3>
               <div className="price-inputs">
                 <input
                   type="number" min={0} placeholder="Max ৳ total"
@@ -162,7 +162,7 @@ export default function SearchClient() {
 
           <h3>Payment</h3>
           <label><input type="radio" name="pay" checked={payment === "any"} onChange={() => set({ payment: null })} /> Any payment</label>
-          <label><input type="radio" name="pay" checked={payment === "protected"} onChange={() => set({ payment: "protected" })} /> Protected Payment (escrow)</label>
+          <label><input type="radio" name="pay" checked={payment === "protected"} onChange={() => set({ payment: "protected" })} /> Protected Payment</label>
           <label><input type="radio" name="pay" checked={payment === "cod"} onChange={() => set({ payment: "cod" })} /> Cash on Delivery</label>
 
           <h3>Quality</h3>
@@ -211,7 +211,6 @@ export default function SearchClient() {
               <div className="empty-state">
                 <p><strong>No products match those filters.</strong></p>
                 <p>Try removing a filter — or <button className="chip chip-clear" onClick={clearAll}>clear all filters</button> to see everything.</p>
-                <p style={{ fontSize: 14 }}>No Page indexed yet for this product? That is supply research for us — thank you.</p>
               </div>
             ) : (
               <>
@@ -239,14 +238,8 @@ export default function SearchClient() {
                     </Link>{" "}
                     <TrustBadge tier={p.tier} score={p.trustScore} />
                     <p style={{ margin: "4px 0 0", color: "var(--ink-soft)", fontSize: 14.5 }}>
-                      {p.district} · {p.categories.join(" · ")} · {p.ordersCompleted.toLocaleString()} completed orders ·
-                      On-time {p.onTimePct}% · Disputes {p.disputeRatePct}% · Responds {p.responseTimeLabel}
+                      {p.district} · {p.categories.join(" · ")} · {p.ordersCompleted.toLocaleString()} completed orders
                     </p>
-                    <div className="tag-row">
-                      {p.protectedAvailable && <span className="tag tag-protected"><ShieldIcon size={12} /> Protected Payment</span>}
-                      {p.codAvailable && <span className="tag">COD available</span>}
-                      <span className="tag">{productsOfPage(p.slug).length} products on Pazebook</span>
-                    </div>
                   </div>
                   <Link href={`/page/${p.slug}`} className="btn btn-outline btn-sm">View trust profile</Link>
                 </article>
