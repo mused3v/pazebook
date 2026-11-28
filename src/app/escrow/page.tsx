@@ -7,20 +7,22 @@ export const metadata = { title: "Escrow · Buy Safe — Pazebook Protected Paym
 export default function EscrowPage() {
   return (
     <div className="wrap" style={{ paddingTop: 24, maxWidth: 960 }}>
-      <div className="escrow-band">
-        <h1 style={{ fontSize: 25 }}>Protected Payment</h1>
-        <p style={{ color: "var(--ink-soft)", maxWidth: 720, marginTop: 0 }}>
+      <div className="escrow-band band-grad">
+        <p className="eyebrow eyebrow-light">Protected Payment</p>
+        <h1 style={{ fontSize: 28 }}>Protected Payment</h1>
+        <p className="band-grad-sub" style={{ maxWidth: 720, marginTop: 0 }}>
           You pay Pazebook, Pazebook holds the money, and <strong>the seller is paid only after you
           confirm you received your order</strong>. It is{" "}
-          <span className="free-note">free on every eligible order</span>.
+          <span className="band-grad-free">free on every eligible order</span>.
         </p>
         <EscrowStepper current={2} />
       </div>
 
       <section className="section">
+        <p className="eyebrow">Two lanes</p>
         <h2 className="section-title">Two lanes, one promise</h2>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="trust-grid">
-          <div className="panel">
+          <div className="panel lane-card">
             <h3 style={{ marginTop: 0 }}>Lane A — Delivery-charge escrow + COD</h3>
             <p style={{ color: "var(--ink-soft)", margin: 0 }}>
               Only the small delivery advance (typically ৳100–200) is held by Pazebook; the rest stays
@@ -28,7 +30,7 @@ export default function EscrowPage() {
               instead of asking for a personal-bKash advance.
             </p>
           </div>
-          <div className="panel">
+          <div className="panel lane-card">
             <h3 style={{ marginTop: 0 }}>Lane B — Full Protected Payment</h3>
             <p style={{ color: "var(--ink-soft)", margin: 0 }}>
               For Verified Pages, the full order value is held and released on your confirmation — or
@@ -38,7 +40,8 @@ export default function EscrowPage() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section band-white band-inset">
+        <p className="eyebrow">The rules</p>
         <h2 className="section-title">The rules that keep it honest</h2>
         <div className="panel">
           <div className="kv"><span>Who holds the money?</span><strong>A licensed payment partner — never the seller, never in a personal wallet</strong></div>

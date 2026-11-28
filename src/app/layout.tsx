@@ -3,6 +3,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import MobileNav from "@/components/MobileNav";
+import HelpBubble from "@/components/HelpBubble";
 
 export const metadata: Metadata = {
   title: "Pazebook — Search Facebook Page shops. Pay only when you receive it.",
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main>{children}</main>
         <Footer />
         <MobileNav />
+        <HelpBubble />
       </body>
     </html>
   );
