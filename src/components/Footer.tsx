@@ -7,24 +7,33 @@ export default function Footer() {
         <div>
           <p className="footer-brand">pazebook</p>
           <p className="footer-note">
-            Compare Facebook Page shops by delivered price and trust — and pay through
-            Protected Payment, where the seller is paid only after you confirm delivery.
+            Pazebook is the AI agent platform for Facebook Page owners — one assistant that
+            answers, sells, delivers updates and reports, while you monitor everything
+            and approve the big things.
           </p>
           <p className="footer-note" style={{ marginTop: 8 }}>
-            Products and Pages shown are sample listings while Pazebook launches. Protected Payment
-            holds funds with a licensed payment partner and releases them only after delivery is confirmed.
+            Products and Pages shown are sample listings while Pazebook launches. When
+            Protected Payment launches, funds will be held by a licensed payment partner
+            and released only after delivery is confirmed.
           </p>
         </div>
         <div>
-          <p className="footer-head">Explore</p>
-          <Link href="/search">Search products</Link>
-          <Link href="/escrow">How Protected Payment works</Link>
-          <Link href="/premium">Free vs Premium</Link>
+          <p className="footer-head">Platform</p>
+          <Link href="/owner/agent">Page Agent</Link>
+          <Link href="/for-pages">Services</Link>
+          <Link href="/#monitoring">Monitoring</Link>
+          <Link href="/premium">Pricing</Link>
         </div>
         <div>
-          <p className="footer-head">For Page owners</p>
-          <Link href="/for-pages">For Page Owners</Link>
+          <p className="footer-head">Coming next</p>
+          <Link href="/page/gadget-zone-bd">Page Scanner &amp; Trust Score</Link>
+          <Link href="/escrow">Protected Payment</Link>
+          <Link href="/search">Product Discovery &amp; Search</Link>
+        </div>
+        <div>
+          <p className="footer-head">Account</p>
           <Link href="/owner/login">Owner login</Link>
+          <Link href="/owner">Owner dashboard</Link>
         </div>
       </div>
     </footer>

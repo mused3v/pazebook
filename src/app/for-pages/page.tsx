@@ -3,9 +3,9 @@ import { DEMO_PAGES, DEMO_SERVICES, demoDashboard } from "@/lib/platform";
 import { pages, taka } from "@/lib/data";
 
 export const metadata = {
-  title: "For Page Owners — Pazebook Agent Platform",
+  title: "Services — every service your Page needs, one agent | Pazebook",
   description:
-    "Connect your Facebook Page, test AI services in a sandbox, and get a personal AI agent for sales and page management. You approve every post, email and refund.",
+    "Sales, reception, delivery, marketing, mail and daily reports — one Page Agent does the daily work of your Facebook Page. You monitor everything and approve every post, email and refund.",
 };
 
 export default function ForPages() {
@@ -20,14 +20,14 @@ export default function ForPages() {
           floating cards from the platform's own sample-shop data. */}
       <section className="hero-mkt">
         <div className="wrap hero-mkt-inner">
-          <p className="hero-badge">For Facebook Page owners</p>
+          <p className="hero-badge">Services · One Page Agent</p>
           <h1 className="hero-title">
-            Your Page, <span className="hero-title-accent">now Agentic.</span>
+            Every service your Page needs, <span className="hero-title-accent">one agent.</span>
           </h1>
           <p className="hero-sub">
-            One login for your whole shop. Connect your Page the official way, test each
-            service in a sandbox first, then switch on a personal AI agent for sales and
-            page management — trained only on your shop.
+            Sales, reception, delivery, marketing, mail and reports — one assistant does the
+            daily work of your Page, trained only on your shop. Connect the official way,
+            test each service in a sandbox first, then switch it on and watch it work.
           </p>
           <div className="hero-cta-row hero-cta-main">
             <Link className="btn btn-primary" href="/owner/agent">Start your Page Agent</Link>
@@ -115,7 +115,7 @@ export default function ForPages() {
       <div className="wrap">
         <section className="section">
           <p className="eyebrow">Services</p>
-          <h2 className="section-title">Services for your Page</h2>
+          <h2 className="section-title">One agent, six services</h2>
           <p className="section-sub">Switch each one on or off per Page, from your dashboard.</p>
           <div className="owner-grid">
             {DEMO_SERVICES.map((s) => (
@@ -129,8 +129,8 @@ export default function ForPages() {
 
         {/* Shops already listed — their own catalogue facts, no invented quotes */}
         <section className="section">
-          <p className="eyebrow">From our sellers</p>
-          <h2 className="section-title">Shops buyers already check here</h2>
+          <p className="eyebrow">On Pazebook</p>
+          <h2 className="section-title">Pages already listed here</h2>
           <div className="owner-grid">
             {showcase.map((p) => (
               <div className="owner-card" key={p.slug}>

@@ -20,28 +20,36 @@ const MENU = "M4.5 7h15 M4.5 12h15 M4.5 17h15";
 const SEARCH = "M10.8 4a6.8 6.8 0 1 0 0 13.6 6.8 6.8 0 0 0 0-13.6z M15.5 15.5 21 21";
 const CLOSE = "M6 6l12 12 M18 6L6 18";
 const CHEVRON = "M9.5 5.5 16 12l-6.5 6.5";
-const HOME = "M3 11.5 12 4l9 7.5 M5.5 10.5V20h13v-9.5";
 const SHIELD = "M12 3.5 5 6v5.2c0 4.6 3 7.6 7 9.3 4-1.7 7-4.7 7-9.3V6l-7-2.5z M9 11.6l2.2 2.2L15.4 9.6";
 const CROWN = "M5 19h14 M5.5 16.5 4 7l5 3.6L12 5l3 5.6L20 7l-1.5 9.5h-13z";
 const STORE = "M4 7.5 5.6 3.5h12.8L20 7.5 M4 7.5h16 M4 7.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7.5 M9.5 20v-5.5h5V20";
-const HELP = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.4 9.3A2.8 2.8 0 1 1 12 12.4c-.8.35-1.1.85-1.1 1.6 M12 17h.01";
 
 const NAV_LINKS = [
-  { href: "/search", label: "Shop" },
-  { href: "/escrow", label: "Escrow" },
-  { href: "/premium", label: "Premium" },
-  { href: "/for-pages", label: "For Page Owners" },
+  { href: "/owner/agent", label: "Page Agent" },
+  { href: "/for-pages", label: "Services" },
+  { href: "/#monitoring", label: "Monitoring" },
+  { href: "/premium", label: "Pricing" },
   { href: "/owner/login", label: "Owner Login" },
 ];
 
-/** Public-site menu sheet rows: soft icon tile + bold label + chevron. */
-const SHEET_ROWS = [
-  { href: "/", label: "Home", d: HOME },
-  { href: "/search", label: "Search Products", d: SEARCH },
-  { href: "/escrow", label: "Protected Payment", d: SHIELD },
-  { href: "/premium", label: "Premium", d: CROWN },
-  { href: "/for-pages", label: "For Page Owners", d: STORE },
-  { href: "/escrow", label: "Support & Help", d: HELP },
+const AGENT = "M12 3.5 13.9 9.1 19.5 11 13.9 12.9 12 18.5 10.1 12.9 4.5 11 10.1 9.1 12 3.5z";
+const EYE = "M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
+const SCAN = "M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8 M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8 M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16 M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16 M4 12h16";
+
+/** Public-site menu sheet: the agent leads; scanner, escrow and search
+    sit under a "Coming next" group label. Icon tile + bold label + chevron. */
+type SheetItem =
+  | { kind: "row"; href: string; label: string; d: string }
+  | { kind: "label"; text: string };
+const SHEET_ITEMS: SheetItem[] = [
+  { kind: "row", href: "/owner/agent", label: "Page Agent", d: AGENT },
+  { kind: "row", href: "/for-pages", label: "For Page Owners", d: STORE },
+  { kind: "row", href: "/#monitoring", label: "Monitoring", d: EYE },
+  { kind: "row", href: "/premium", label: "Pricing", d: CROWN },
+  { kind: "label", text: "Coming next" },
+  { kind: "row", href: "/search", label: "Product Search", d: SEARCH },
+  { kind: "row", href: "/escrow", label: "Protected Payment", d: SHIELD },
+  { kind: "row", href: "/page/gadget-zone-bd", label: "Page Scanner", d: SCAN },
 ];
 
 function Logo() {
@@ -143,14 +151,14 @@ export default function Header() {
         <div className="mkt-bar">
           <Logo />
           <nav className="mkt-nav" aria-label="Main">
-            <Link href="/search" className={path === "/search" ? "active" : undefined}>Shop</Link>
-            <Link href="/escrow" className={path === "/escrow" ? "active" : undefined}>Protected Payment</Link>
-            <Link href="/premium" className={path === "/premium" ? "active" : undefined}>Premium</Link>
-            <Link href="/for-pages" className={path === "/for-pages" ? "active" : undefined}>For Page Owners</Link>
+            <Link href="/owner/agent" className={path === "/owner/agent" ? "active" : undefined}>Page Agent</Link>
+            <Link href="/for-pages" className={path === "/for-pages" ? "active" : undefined}>Services</Link>
+            <Link href="/#monitoring">Monitoring</Link>
+            <Link href="/premium" className={path === "/premium" ? "active" : undefined}>Pricing</Link>
           </nav>
           <div className="mkt-actions">
             <Link href="/owner/login" className="mkt-login">Owner Login</Link>
-            <Link href="/for-pages" className="btn btn-primary mkt-cta">Start Selling</Link>
+            <Link href="/owner/agent" className="btn btn-primary mkt-cta">Start your Page Agent</Link>
             <button
               type="button"
               className="mkt-burger"
@@ -180,22 +188,26 @@ export default function Header() {
               </button>
             </div>
             <nav className="sheet-nav" aria-label="Menu">
-              {SHEET_ROWS.map((r) => (
-                <Link
-                  key={r.label}
-                  href={r.href}
-                  className={path === r.href && r.label !== "Support & Help" ? "sheet-row active" : "sheet-row"}
-                  onClick={() => setSheetOpen(false)}
-                >
-                  <span className="sheet-tile"><LineIcon d={r.d} size={21} /></span>
-                  <span className="sheet-label">{r.label}</span>
-                  <span className="sheet-chevron"><LineIcon d={CHEVRON} size={17} /></span>
-                </Link>
-              ))}
+              {SHEET_ITEMS.map((item) =>
+                item.kind === "label" ? (
+                  <p key={item.text} className="sheet-group-label">{item.text}</p>
+                ) : (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className={path === item.href ? "sheet-row active" : "sheet-row"}
+                    onClick={() => setSheetOpen(false)}
+                  >
+                    <span className="sheet-tile"><LineIcon d={item.d} size={21} /></span>
+                    <span className="sheet-label">{item.label}</span>
+                    <span className="sheet-chevron"><LineIcon d={CHEVRON} size={17} /></span>
+                  </Link>
+                )
+              )}
             </nav>
             <div className="sheet-foot">
-              <Link href="/for-pages" className="btn btn-primary sheet-cta" onClick={() => setSheetOpen(false)}>
-                Start Selling
+              <Link href="/owner/agent" className="btn btn-primary sheet-cta" onClick={() => setSheetOpen(false)}>
+                Start your Page Agent
               </Link>
               <Link href="/owner/login" className="btn btn-outline sheet-cta" onClick={() => setSheetOpen(false)}>
                 Owner Login

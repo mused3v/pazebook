@@ -44,6 +44,7 @@ export default function OwnerDashboard() {
   const [nav, setNav] = useState("home");
   const [period, setPeriod] = useState<7 | 30>(7);
   const [orderFilter, setOrderFilter] = useState("All");
+  const [approvalState, setApprovalState] = useState<Record<string, "approved" | "dismissed">>({});
   const [shareMsg, setShareMsg] = useState("");
   const [prodQuery, setProdQuery] = useState("");
   const [prodSort, setProdSort] = useState<"value" | "recent" | "name">("value");
@@ -73,7 +74,7 @@ export default function OwnerDashboard() {
     })();
   }, [router]);
 
-  useEffect(() => { setReport(""); setIdeas(null); setScript(""); setApiOrders(null); setOrderFilter("All"); }, [pageId]);
+  useEffect(() => { setReport(""); setIdeas(null); setScript(""); setApiOrders(null); setOrderFilter("All"); setApprovalState({}); }, [pageId]);
 
   // Arriving from another owner page's tab row (/owner#orders etc.): open that section.
   useEffect(() => {
@@ -286,7 +287,47 @@ export default function OwnerDashboard() {
             ))}
           </div>
           <div className="owner-card">
-            <h3>Needs your attention</h3>
+            <h3>Waiting for your approval</h3>
+            <p style={{ marginTop: -2 }}>Your agent prepares — nothing goes out until you say yes.</p>
+            {(() => {
+              const p0 = page.products[0];
+              const refundOrder = dash.orders[3];
+              const items = [
+                {
+                  id: "post", title: "Post draft ready",
+                  detail: `${p0.Name} — ekhon matro ${money(p0.Price)}! Caption and photo order prepared for ${page.name}.`,
+                  doneNote: "Approved — will publish at 8pm.",
+                },
+                {
+                  id: "refund", title: "Refund prepared",
+                  detail: `Order ${refundOrder.id} (${refundOrder.product}) — customer reported a damaged item. A refund of ${money(refundOrder.total)} waits for your yes.`,
+                  doneNote: "Approved — refund will be processed today.",
+                },
+                {
+                  id: "report", title: "Daily report ready",
+                  detail: `Today: ${dash.ordersToday} orders · ${money(dash.revenueToday)} revenue · ${dash.messagesAnswered} messages answered by your agent.`,
+                  doneNote: "Approved — report will be emailed to you.",
+                },
+              ];
+              return items.map((a) => {
+                const st = approvalState[a.id];
+                return (
+                  <div className="approval-row" key={a.id}>
+                    <div className="dash-row-title">{a.title}</div>
+                    <p className="approval-detail">{a.detail}</p>
+                    {!st ? (
+                      <div className="approval-actions">
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => setApprovalState((s) => ({ ...s, [a.id]: "approved" }))}>Approve</button>
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => setApprovalState((s) => ({ ...s, [a.id]: "dismissed" }))}>Dismiss</button>
+                      </div>
+                    ) : (
+                      <p className="approval-done">{st === "approved" ? a.doneNote : "Dismissed — your agent will not send this."}</p>
+                    )}
+                  </div>
+                );
+              });
+            })()}
+            <h3 style={{ marginTop: 16 }}>Also needs attention</h3>
             {lowStock.map((x) => (
               <div className="alert-row" key={x.ID}><span className="alert-dot" /><span><strong>{x.Name}</strong> — only {x.Stock} left in stock</span></div>
             ))}

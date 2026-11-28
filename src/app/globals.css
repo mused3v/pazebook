@@ -290,7 +290,7 @@ button, input, select { font: inherit; }
 
 /* ------------------------------- Footer ------------------------------ */
 .site-footer { background: var(--surface); color: var(--ink-soft); margin-top: 56px; border-top: 1px solid var(--line); }
-.footer-inner { max-width: var(--max); margin: 0 auto; padding: 36px 16px 32px; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 28px; }
+.footer-inner { max-width: var(--max); margin: 0 auto; padding: 36px 16px 32px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 28px; }
 .site-footer a { color: var(--ink-soft); display: block; padding: 3px 0; font-size: 14px; }
 .site-footer a:hover { color: var(--brand); text-decoration: none; }
 .footer-brand { font-size: 18px; font-weight: 800; color: var(--ink); margin: 0 0 8px; }
@@ -1039,4 +1039,73 @@ a.mini-card:hover { text-decoration: none; border-color: var(--brand); }
   .page-head-title { font-size: 26px; }
   /* Help bubble floats above the customer bottom nav, never on top of it */
   .help-wrap { right: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
+/* ================= Agent-first layer =================
+   The Page Agent leads: menu-sheet grouping, the hero approval chip,
+   and the monitored-workflow panel (live activity, approval queue,
+   order pipeline, pause) shared by the landing page and the owner
+   dashboard's approvals card. */
+
+/* Menu sheet group label ("Coming next") */
+.sheet-group-label {
+  margin: 18px 6px 2px; font-size: 12px; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint);
+}
+
+/* Hero approval chip */
+.approval-chip {
+  display: inline-flex; margin: 20px auto 0;
+  background: var(--brand-bg); border: 1px solid #cfdfeb; border-radius: 999px;
+  padding: 8px 16px; font-size: 14px; font-weight: 700;
+}
+.approval-chip a { color: var(--brand-dark); }
+.approval-chip a:hover { text-decoration: none; color: var(--brand); }
+
+/* ---------------------- Monitoring panel ---------------------- */
+.monitor-panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(23, 34, 43, 0.04), 0 14px 30px -16px rgba(23, 34, 43, 0.16);
+  padding: 20px; margin-top: 18px; text-align: left;
+}
+.monitor-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.monitor-live-dot {
+  display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--trust); margin-right: 8px; vertical-align: 1px;
+}
+.monitor-paused .monitor-live-dot { background: var(--amber); }
+.monitor-head-sub { color: var(--ink-faint); font-size: 13.5px; margin-left: 10px; }
+.monitor-paused-note {
+  background: var(--amber-bg); border: 1px solid var(--line); border-radius: 10px;
+  color: var(--ink-soft); font-size: 14px; padding: 10px 12px; margin: 12px 0 0;
+}
+.monitor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; margin-top: 14px; }
+.monitor-col-title { font-size: 15px; margin: 0 0 6px; }
+.monitor-more { margin: 10px 0 0; font-size: 14px; }
+
+/* Approval queue rows (landing panel + dashboard card) */
+.approval-row { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.approval-row:last-child { border-bottom: none; }
+.approval-detail { color: var(--ink-soft); font-size: 14px; margin: 3px 0 8px; }
+.approval-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.approval-done { color: var(--trust-dark); font-size: 14px; font-weight: 600; margin: 0; }
+
+/* Order pipeline */
+.pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pipeline-step {
+  background: var(--surface-soft); border: 1px solid var(--line-soft); border-radius: 12px;
+  padding: 10px 8px; text-align: center; display: flex; flex-direction: column; gap: 1px;
+}
+.pipeline-count { font-size: 19px; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+.pipeline-label { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.pipeline-total { font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 768px) {
+  .monitor-grid { grid-template-columns: 1fr; }
+  .monitor-panel { padding: 16px; }
+  .pipeline { grid-template-columns: repeat(2, 1fr); }
 }
