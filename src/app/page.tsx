@@ -42,7 +42,7 @@ export default function HomePage() {
             everything it does, and approve anything big.
           </p>
           <div className="hero-cta-row hero-cta-main">
-            <Link href="/owner/agent" className="btn btn-primary">Start your Page Agent</Link>
+            <Link href="/get-started" className="btn btn-primary">Get AI Agentic Workflow</Link>
             <Link href="#monitoring" className="btn btn-outline">See it work</Link>
           </div>
           <div className="trust-row">
@@ -137,7 +137,7 @@ export default function HomePage() {
             ))}
           </ol>
           <p style={{ marginBottom: 0 }}>
-            <Link href="/owner/agent" className="btn btn-primary">Start step 1 — connect your Page</Link>
+            <Link href="/get-started" className="btn btn-primary">Start step 1 — apply for your agent</Link>
           </p>
         </div>
       </section>

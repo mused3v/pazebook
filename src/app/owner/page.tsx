@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  DEMO_PAGES, demoDashboard, fetchContentIdeas, fetchOrders, fetchPages, fetchReceptionistScript,
-  fetchReport, fetchServices, getToken, patchPageConfig, toggleService,
+  demoDashboard, fetchContentIdeas, fetchOrders, fetchPages, fetchReceptionistScript,
+  fetchReport, fetchServices, getToken, logout, patchPageConfig, toggleService,
   type PPage, type PService,
 } from "@/lib/platform";
 import SandboxChat from "@/components/SandboxChat";
@@ -15,7 +15,7 @@ const money = (n: number) => `BDT ${Number(n).toLocaleString("en-IN")}`;
 
 function SalesChart({ series, days }: { series: number[]; days: number }) {
   const data = series.slice(-days);
-  const max = Math.max(...data) * 1.15;
+  const max = Math.max(...data) * 1.15 || 1;
   const W = 300, H = 118, base = 104, bw = W / data.length;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="chart-svg" role="img" aria-label={`Sales, last ${days} days`}>
@@ -30,7 +30,8 @@ function SalesChart({ series, days }: { series: number[]; days: number }) {
 
 export default function OwnerDashboard() {
   const router = useRouter();
-  const [pages, setPages] = useState<PPage[]>(DEMO_PAGES);
+  const [pages, setPages] = useState<PPage[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [services, setServices] = useState<PService[]>([]);
   const [live, setLive] = useState(false);
   const [pageId, setPageId] = useState("demo-fashion");
@@ -69,9 +70,11 @@ export default function OwnerDashboard() {
     if (!getToken()) { router.push("/owner/login"); return; }
     (async () => {
       const r = await fetchPages();
-      setPages(r.pages); setLive(r.live);
+      setPages(r.pages); setLive(r.live); setLoaded(true);
+      if (r.pages.length && !r.pages.some((p) => p.id === pageId)) setPageId(r.pages[0].id);
       setServices(await fetchServices());
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   useEffect(() => { setReport(""); setIdeas(null); setScript(""); setApiOrders(null); setOrderFilter("All"); setApprovalState({}); }, [pageId]);
@@ -128,6 +131,24 @@ export default function OwnerDashboard() {
     setScript(s || `Assalamu Alaikum, ${page.name} te call korar jonno dhonnobad. Ami kivabe help korte pari? Appointment / order er jonno apnar naam ar phone number ta bolun, ami confirm kore dicchi. (Script preview)`);
   }
 
+  if (!loaded) return <div className="wrap"><section className="section">Loading…</section></div>;
+  if (pages.length === 0) {
+    return (
+      <div className="wrap owner-shell">
+        <section className="section owner-section">
+          <div className="page-head-x"><h1>Overview</h1><p>No Page is attached to your account yet.</p></div>
+          <div className="owner-card">
+            <h3>Get your Page Agent</h3>
+            <p>Apply with your Facebook Page and your dashboard fills with your agent&apos;s work.</p>
+            <p style={{ marginBottom: 0, display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <Link href="/get-started" className="btn btn-primary">Get AI Agentic Workflow</Link>
+              <button type="button" className="btn btn-outline" onClick={() => { logout(); router.push("/owner/login"); }}>Log out</button>
+            </p>
+          </div>
+        </section>
+      </div>
+    );
+  }
   if (!page || !dash) return <div className="wrap"><section className="section">Loading…</section></div>;
 
   const NAV = [
@@ -155,6 +176,18 @@ export default function OwnerDashboard() {
           <p>Your shop at a glance — orders, messages and sales across your Page.</p>
         </div>
         <OwnerTabs active={nav} onSelect={(id) => goNav(id)} />
+        {page.status === "pending" && (
+          <div className="owner-card" style={{ marginBottom: 14 }}>
+            <strong>Application under review.</strong>{" "}
+            Your agent works in test mode meanwhile — we review every application personally, and your Page goes active once approved.
+          </div>
+        )}
+        {page.status === "rejected" && (
+          <div className="owner-card" style={{ marginBottom: 14 }}>
+            <strong>Application not approved this time.</strong>{" "}
+            Your Page was not activated. If you think this is a mistake, contact us and we will look again.
+          </div>
+        )}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", marginBottom: 14 }}>
           <label className="owner-field-label" style={{ flex: "0 1 300px" }}>
             <select className="owner-input owner-select" style={{ marginTop: 0 }} value={page.id} onChange={(e) => setPageId(e.target.value)} aria-label="My Pages">
@@ -162,6 +195,7 @@ export default function OwnerDashboard() {
             </select>
           </label>
           <span style={{ color: "var(--ink-faint)", fontSize: 13.5 }}>{page.products.length} products · {page.config.hours}</span>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => { logout(); router.push("/owner/login"); }}>Log out</button>
         </div>
 
         {/* Benchmark summary card: big number, change line, distribution bar, action grid */}
@@ -292,17 +326,19 @@ export default function OwnerDashboard() {
             {(() => {
               const p0 = page.products[0];
               const refundOrder = dash.orders[3];
+              // A brand-new Page may have no products/orders yet — only
+              // build approval items from data that actually exists.
               const items = [
-                {
+                ...(p0 ? [{
                   id: "post", title: "Post draft ready",
                   detail: `${p0.Name} — ekhon matro ${money(p0.Price)}! Caption and photo order prepared for ${page.name}.`,
                   doneNote: "Approved — will publish at 8pm.",
-                },
-                {
+                }] : []),
+                ...(refundOrder ? [{
                   id: "refund", title: "Refund prepared",
                   detail: `Order ${refundOrder.id} (${refundOrder.product}) — customer reported a damaged item. A refund of ${money(refundOrder.total)} waits for your yes.`,
                   doneNote: "Approved — refund will be processed today.",
-                },
+                }] : []),
                 {
                   id: "report", title: "Daily report ready",
                   detail: `Today: ${dash.ordersToday} orders · ${money(dash.revenueToday)} revenue · ${dash.messagesAnswered} messages answered by your agent.`,

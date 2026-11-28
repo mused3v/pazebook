@@ -73,7 +73,7 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const path = usePathname() || "/";
-  const isOwner = path.startsWith("/owner");
+  const isOwner = path.startsWith("/owner") || path.startsWith("/admin");
   const badges = ownerBadges(DEMO_PAGES[0]);
 
   useEffect(() => {
@@ -158,7 +158,7 @@ export default function Header() {
           </nav>
           <div className="mkt-actions">
             <Link href="/owner/login" className="mkt-login">Owner Login</Link>
-            <Link href="/owner/agent" className="btn btn-primary mkt-cta">Start your Page Agent</Link>
+            <Link href="/get-started" className="btn btn-primary mkt-cta">Get AI Agentic Workflow</Link>
             <button
               type="button"
               className="mkt-burger"
@@ -206,8 +206,8 @@ export default function Header() {
               )}
             </nav>
             <div className="sheet-foot">
-              <Link href="/owner/agent" className="btn btn-primary sheet-cta" onClick={() => setSheetOpen(false)}>
-                Start your Page Agent
+              <Link href="/get-started" className="btn btn-primary sheet-cta" onClick={() => setSheetOpen(false)}>
+                Get AI Agentic Workflow
               </Link>
               <Link href="/owner/login" className="btn btn-outline sheet-cta" onClick={() => setSheetOpen(false)}>
                 Owner Login

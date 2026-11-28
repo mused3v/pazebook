@@ -12,6 +12,8 @@ export interface PProduct { ID: string; Name: string; Price: number; OldPrice?: 
 export interface PPage {
   id: string; name: string; description: string; enabled: boolean;
   connectState: string;
+  status?: "pending" | "active" | "rejected";
+  sample?: boolean; ownerId?: string; pageUrl?: string; category?: string;
   config: { welcome: string; tone: string; language: string; deliveryInside: number; deliveryOutside: number; hours: string; discountAllowed: boolean; bkashRule?: string; bkashNumber?: string; agentStatus?: "off" | "active" | "paused"; agentCapabilities?: Record<string, boolean> };
   examples: { Question: string; Answer: string }[];
   products: PProduct[]; services: Record<string, boolean>;
@@ -79,6 +81,16 @@ function hashCode(s: string) { let h = 2166136261; for (let i = 0; i < s.length;
 function rng(seed: number) { let a = seed; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export function demoDashboard(page: PPage): PDash {
+  if (!page.products.length) {
+    // A brand-new applicant Page has no catalogue yet — zeroed dashboard,
+    // no fake orders. (Mirrors the backend's pageStats guard.)
+    return {
+      series30: Array(30).fill(0), orders: [],
+      activity: [{ text: `Application received for ${page.name} — agent setup started`, time: "just now" }],
+      ordersToday: 0, revenueToday: 0, changePct: 0,
+      messagesAnswered: 0, responseTime: "—", pendingDeliveries: 0,
+    };
+  }
   const rand = rng(hashCode(page.id) + 7);
   const avg = page.products.reduce((a, p) => a + p.Price, 0) / Math.max(1, page.products.length);
   const series30 = Array.from({ length: 30 }, () => Math.round((avg * (5 + rand() * 9)) / 50) * 50);
@@ -131,6 +143,63 @@ export function ownerBadges(page: PPage): { alerts: number; inbox: number } {
 export function getToken(): string | null {
   try { return localStorage.getItem("pz_owner_token"); } catch { return null; }
 }
+
+/* ---------------- Accounts & sessions (real auth) ----------------
+   The backend (pagey-backend /api/platform) owns accounts: scrypt-hashed
+   passwords, JWT sessions, roles admin/owner, per-owner page scoping.
+   The session (token + user) persists in localStorage — this is a real
+   app now. The LOCAL FALLBACK below runs ONLY when the API cannot be
+   reached at all (network failure): it keeps the UI reviewable offline
+   and is clearly a local mode — the backend never accepts its token. */
+export interface PUser { id: string; email: string; name: string; role: "admin" | "owner" }
+const ADMIN_EMAIL = "mused3v@gmail.com";
+
+export function getUser(): PUser | null {
+  try { const raw = localStorage.getItem("pz_user"); return raw ? (JSON.parse(raw) as PUser) : null; } catch { return null; }
+}
+export function setSession(token: string, user: PUser) {
+  try {
+    localStorage.setItem("pz_owner_token", token);
+    localStorage.setItem("pz_owner_email", user.email);
+    localStorage.setItem("pz_user", JSON.stringify(user));
+  } catch {}
+}
+export function logout() {
+  try {
+    localStorage.removeItem("pz_owner_token");
+    localStorage.removeItem("pz_owner_email");
+    localStorage.removeItem("pz_user");
+  } catch {}
+}
+
+type AuthResult =
+  | { kind: "ok"; data: any }
+  | { kind: "http"; status: number; error?: string; fieldErrors?: Record<string, string> }
+  | { kind: "network" };
+async function authCall(path: string, body: unknown): Promise<AuthResult> {
+  try {
+    const r = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => null);
+    if (r.ok) return { kind: "ok", data: j };
+    return { kind: "http", status: r.status, error: j?.error, fieldErrors: j?.fieldErrors };
+  } catch { return { kind: "network" }; }
+}
+
+/* Pages created through the application form while the API was
+   unreachable live here (local fallback mode only). */
+function localPages(): PPage[] {
+  try { return JSON.parse(localStorage.getItem("pz_local_pages") || "[]") as PPage[]; } catch { return []; }
+}
+function saveLocalPage(p: PPage) {
+  try {
+    const list = localPages().filter((x) => x.id !== p.id);
+    localStorage.setItem("pz_local_pages", JSON.stringify([...list, p]));
+  } catch {}
+}
 async function api(path: string, init?: RequestInit): Promise<any | null> {
   try {
     const token = getToken();
@@ -146,7 +215,12 @@ async function api(path: string, init?: RequestInit): Promise<any | null> {
 export async function fetchPages(): Promise<{ pages: PPage[]; live: boolean }> {
   const j = await api("/pages");
   if (j?.pages) return { pages: j.pages, live: true };
-  return { pages: DEMO_PAGES, live: false };
+  // Local fallback (API unreachable): admin sees the sample portfolio +
+  // any locally-applied pages; an owner sees only their own local pages.
+  const user = getUser();
+  const mine = localPages();
+  if (user?.role === "admin") return { pages: [...DEMO_PAGES, ...mine.filter((p) => !DEMO_PAGES.some((d) => d.id === p.id))], live: false };
+  return { pages: mine, live: false };
 }
 export async function fetchPage(pageId: string): Promise<{ page: PPage; live: boolean }> {
   const j = await api(`/pages/${encodeURIComponent(pageId)}`);
@@ -168,20 +242,130 @@ export async function fetchServices(): Promise<PService[]> {
   const j = await api("/services");
   return j?.services || DEMO_SERVICES;
 }
-export async function login(email: string, password: string): Promise<{ ok: boolean; live: boolean; error?: string }> {
-  const j = await api("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
-  if (j?.token) {
-    try { localStorage.setItem("pz_owner_token", j.token); localStorage.setItem("pz_owner_email", email); } catch {}
-    return { ok: true, live: true };
+export async function login(email: string, password: string): Promise<{ ok: boolean; live: boolean; user?: PUser; error?: string }> {
+  const r = await authCall("/auth/login", { email, password });
+  if (r.kind === "ok" && r.data?.token && r.data?.user) {
+    setSession(r.data.token, r.data.user as PUser);
+    return { ok: true, live: true, user: r.data.user as PUser };
   }
-  // Offline fallback (auth is demo-behaviour under the hood until the real
-  // account service ships): accept a plausible local sign-in so the product
-  // stays usable; the UI copy stays a normal product login.
+  if (r.kind === "http") {
+    // The API answered — a 401 is a real "wrong credentials", never a fallback.
+    return { ok: false, live: true, error: r.error || "Incorrect email or password. Check both and try again." };
+  }
+  // LOCAL FALLBACK MODE (API unreachable only): plausible local sign-in so
+  // the product stays reviewable offline. The backend never accepts this
+  // token; role is inferred from the admin email for review purposes.
   if (password.length >= 4 && email.includes("@")) {
-    try { localStorage.setItem("pz_owner_token", "demo-local"); localStorage.setItem("pz_owner_email", email); } catch {}
-    return { ok: true, live: false };
+    const user: PUser = {
+      id: "local-user", email,
+      name: email.split("@")[0] || "Owner",
+      role: email.trim().toLowerCase() === ADMIN_EMAIL ? "admin" : "owner",
+    };
+    setSession("local-session", user);
+    return { ok: true, live: false, user };
   }
   return { ok: false, live: false, error: "Incorrect email or password. Check both and try again." };
+}
+
+export interface ApplicationInput {
+  ownerName: string; email: string; password: string; phone: string;
+  pageName: string; pageUrl: string; category: string; services: string[]; note?: string;
+}
+export async function applyForAgent(input: ApplicationInput): Promise<{
+  ok: boolean; live: boolean; user?: PUser; page?: PPage; error?: string; fieldErrors?: Record<string, string>;
+}> {
+  const r = await authCall("/applications", input);
+  if (r.kind === "ok" && r.data?.token) {
+    setSession(r.data.token, r.data.user as PUser);
+    return { ok: true, live: true, user: r.data.user as PUser, page: r.data.page as PPage };
+  }
+  if (r.kind === "http") return { ok: false, live: true, error: r.error, fieldErrors: r.fieldErrors };
+  // LOCAL FALLBACK MODE (API unreachable only): build the account + page
+  // locally so the applicant still lands in the setup dashboard.
+  const user: PUser = { id: `local-${Date.now()}`, email: input.email, name: input.ownerName, role: "owner" };
+  const serviceState: Record<string, boolean> = {};
+  for (const s of DEMO_SERVICES) serviceState[s.id] = input.services.includes(s.id);
+  const page: PPage = {
+    id: `local-${input.pageName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "page"}`,
+    name: input.pageName, description: `${input.category} — applied by ${input.ownerName}.`,
+    enabled: true, connectState: "not-connected", status: "pending",
+    pageUrl: input.pageUrl, category: input.category, ownerId: user.id,
+    config: {
+      welcome: `Assalamu Alaikum! ${input.pageName} e shagotom. Kon product ta dekhte chan? Tap korun:`,
+      tone: "friendly", language: "bangla-banglish", deliveryInside: 60, deliveryOutside: 120,
+      hours: "10am-10pm", discountAllowed: false, bkashRule: "", agentStatus: "off",
+      agentCapabilities: { answer: true, orders: false, cod: false, delivery: false, posts: false, report: false },
+    },
+    examples: [], products: [], services: serviceState,
+  };
+  setSession("local-session", user);
+  saveLocalPage(page);
+  return { ok: true, live: false, user, page };
+}
+
+/* ------------------------------ Admin ------------------------------ */
+export interface AdminOverview {
+  totals: { owners: number; pages: number; pendingApplications: number; applications: number; ordersToday: number; revenueToday: number; messagesAnswered: number; liveOrders: number; liveOrderValueBDT: number };
+  activity: { text: string; time: string; pageId?: string; pageName?: string }[];
+}
+export interface AdminPageRow {
+  id: string; name: string; status: string; sample: boolean; connectState: string; agentStatus: string;
+  ownerId: string; ownerName: string; ownerEmail: string; category: string; pageUrl: string;
+  ordersToday: number; revenueToday: number; messagesAnswered: number; products: number;
+}
+export interface AdminApplication {
+  id: string; userId: string; pageId: string; ownerName: string; email: string; phone: string;
+  pageName: string; pageUrl: string; category: string; services: string[]; note?: string;
+  status: "pending" | "approved" | "rejected"; createdAt: string;
+}
+
+export async function fetchAdminOverview(): Promise<{ overview: AdminOverview; live: boolean }> {
+  const j = await api("/admin/overview");
+  if (j?.totals) return { overview: j as AdminOverview, live: true };
+  // Local fallback: aggregates over the sample portfolio only.
+  const stats = DEMO_PAGES.map((p) => demoDashboard(p));
+  return {
+    live: false,
+    overview: {
+      totals: {
+        owners: 0, pages: DEMO_PAGES.length, pendingApplications: 0, applications: 0,
+        ordersToday: stats.reduce((a, s) => a + s.ordersToday, 0),
+        revenueToday: stats.reduce((a, s) => a + s.revenueToday, 0),
+        messagesAnswered: stats.reduce((a, s) => a + s.messagesAnswered, 0),
+        liveOrders: 0, liveOrderValueBDT: 0,
+      },
+      activity: DEMO_PAGES.flatMap((p) => demoDashboard(p).activity.map((a) => ({ ...a, pageId: p.id, pageName: p.name }))).slice(0, 12),
+    },
+  };
+}
+export async function fetchAdminPages(): Promise<{ pages: AdminPageRow[]; live: boolean }> {
+  const j = await api("/admin/pages");
+  if (j?.pages) return { pages: j.pages as AdminPageRow[], live: true };
+  return {
+    live: false,
+    pages: DEMO_PAGES.map((p) => {
+      const d = demoDashboard(p);
+      return {
+        id: p.id, name: p.name, status: "active", sample: true, connectState: p.connectState,
+        agentStatus: p.config.agentStatus || "off", ownerId: "admin", ownerName: "Pazebook Admin",
+        ownerEmail: ADMIN_EMAIL, category: "", pageUrl: "",
+        ordersToday: d.ordersToday, revenueToday: d.revenueToday, messagesAnswered: d.messagesAnswered,
+        products: p.products.length,
+      };
+    }),
+  };
+}
+export async function fetchAdminPage(id: string): Promise<any | null> {
+  return api(`/admin/pages/${encodeURIComponent(id)}`);
+}
+export async function fetchAdminApplications(): Promise<{ applications: AdminApplication[]; live: boolean }> {
+  const j = await api("/admin/applications");
+  if (j?.applications) return { applications: j.applications as AdminApplication[], live: true };
+  return { applications: [], live: false };
+}
+export async function decideApplication(id: string, decision: "approve" | "reject"): Promise<boolean> {
+  const j = await api(`/admin/applications/${encodeURIComponent(id)}/${decision}`, { method: "POST", body: "{}" });
+  return Boolean(j?.application);
 }
 export async function toggleService(pageId: string, serviceId: string, on: boolean) {
   await api(`/pages/${pageId}/services/toggle`, { method: "POST", body: JSON.stringify({ serviceId, on }) });

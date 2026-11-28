@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  AGENT_UNANSWERED, DEMO_PAGES, demoDashboard, connectPage, fetchPage, fetchPages, getToken, patchPageConfig, type PPage,
+  AGENT_UNANSWERED, demoDashboard, connectPage, fetchPage, fetchPages, getToken, patchPageConfig, type PPage,
 } from "@/lib/platform";
 import SandboxChat from "@/components/SandboxChat";
 import OwnerTabs from "@/components/OwnerTabs";
@@ -26,7 +26,9 @@ type StepKey = "connect" | "teach" | "choose" | "test" | "live";
 
 export default function PageAgentSetup() {
   const router = useRouter();
-  const [pages, setPages] = useState<PPage[]>(DEMO_PAGES);
+  const [pages, setPages] = useState<PPage[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [welcome, setWelcome] = useState(false);
   const [live, setLive] = useState(false);
   const [pageId, setPageId] = useState("demo-fashion");
   const [done, setDone] = useState<Record<StepKey, boolean>>({ connect: false, teach: false, choose: false, test: false, live: false });
@@ -53,11 +55,14 @@ export default function PageAgentSetup() {
 
   useEffect(() => {
     if (!getToken()) { router.push("/owner/login"); return; }
+    if (new URLSearchParams(window.location.search).get("welcome") === "1") setWelcome(true);
     (async () => {
       const r = await fetchPages();
-      setPages(r.pages); setLive(r.live);
-      if (r.live) { const one = await fetchPage(pageId); if (one.live) applyLivePage(one.page); }
+      setPages(r.pages); setLive(r.live); setLoaded(true);
+      // An applicant's page is not the default sample page — select theirs.
+      if (r.pages.length && !r.pages.some((p) => p.id === pageId)) setPageId(r.pages[0].id);
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   // Switching page: re-read that page's persisted config from the API when live.
@@ -67,6 +72,21 @@ export default function PageAgentSetup() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId, live]);
 
+  if (!loaded) return <div className="wrap"><section className="section">Loading…</section></div>;
+  if (pages.length === 0) {
+    return (
+      <div className="wrap owner-shell">
+        <section className="section owner-section">
+          <div className="page-head-x"><h1>Your Page, now Agentic.</h1><p>No Page is attached to your account yet.</p></div>
+          <div className="owner-card">
+            <h3>Start with the application</h3>
+            <p>Your agent setup appears here once you apply with your Facebook Page — it takes two minutes.</p>
+            <p style={{ marginBottom: 0 }}><Link href="/get-started" className="btn btn-primary">Get AI Agentic Workflow</Link></p>
+          </div>
+        </section>
+      </div>
+    );
+  }
   if (!page || !dash) return <div className="wrap"><section className="section">Loading…</section></div>;
 
   const completed = Object.values(done).filter(Boolean).length;
@@ -146,6 +166,24 @@ export default function PageAgentSetup() {
           <p>An AI agent that answers messages, takes orders, and grows your Page — trained only on your shop.</p>
         </div>
         <OwnerTabs active="agent" />
+        {welcome && (
+          <div className="owner-card" style={{ marginTop: 14, borderColor: "var(--brand)" }}>
+            <strong>Application received.</strong>{" "}
+            Your agent setup is below — connect, teach, choose and test it now. We review every application personally before your Page goes active.
+          </div>
+        )}
+        {!welcome && page.status === "pending" && (
+          <div className="owner-card" style={{ marginTop: 14 }}>
+            <strong>Application under review.</strong>{" "}
+            Your setup works in test mode meanwhile — we review every application personally, and your Page goes active once approved.
+          </div>
+        )}
+        {page.status === "rejected" && (
+          <div className="owner-card" style={{ marginTop: 14 }}>
+            <strong>Application not approved this time.</strong>{" "}
+            Your Page was not activated. If you think this is a mistake, contact us and we will look again.
+          </div>
+        )}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
           <p style={{ margin: 0 }}><Link href="/owner">← Dashboard</Link></p>
           <label className="owner-field-label" style={{ flex: "0 1 300px" }}>

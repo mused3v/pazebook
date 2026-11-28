@@ -2,19 +2,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { login } from "@/lib/platform";
 
 /**
- * Owner sign-in / sign-up. Normal product copy; the underlying auth is
- * demo-behaviour (platform API when reachable, local fallback otherwise) —
- * that fact lives in code, not in UI banners.
+ * Real sign-in. The backend verifies the password (scrypt) and returns a
+ * JWT session: admins land on /admin, page owners on /owner. New owners
+ * don't sign up here — they apply via /get-started.
  */
 export default function OwnerLogin() {
   const router = useRouter();
-  const [mode, setMode] = useState<"in" | "up">("in");
-  const [shop, setShop] = useState("");
-  const [email, setEmail] = useState("owner@stylemartbd.com");
-  const [password, setPassword] = useState("demo");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -23,7 +22,7 @@ export default function OwnerLogin() {
     setBusy(true); setError("");
     const r = await login(email.trim(), password);
     setBusy(false);
-    if (r.ok) router.push("/owner");
+    if (r.ok && r.user) router.push(r.user.role === "admin" ? "/admin" : "/owner");
     else setError(r.error || "Sign-in failed. Try again.");
   }
 
@@ -31,38 +30,25 @@ export default function OwnerLogin() {
     <div className="wrap">
       <section className="section login-shell" style={{ maxWidth: 440, margin: "0 auto", paddingBottom: 56 }}>
         <div className="page-head-x" style={{ textAlign: "left" }}>
-          <h1>{mode === "in" ? "Welcome back" : "Create your account"}</h1>
-          <p>{mode === "in"
-            ? "Sign in to manage your Page, orders and Page Agent."
-            : "Sell smarter — connect your Page and turn on your Page Agent."}</p>
+          <h1>Welcome back</h1>
+          <p>Sign in to manage your Page, orders and Page Agent.</p>
         </div>
         <form onSubmit={submit} className="owner-card login-form" style={{ display: "grid", gap: 12 }}>
-          {mode === "up" && (
-            <label>
-              Shop / Page name
-              <input className="owner-input" type="text" autoComplete="organization" value={shop} onChange={(e) => setShop(e.target.value)} required />
-            </label>
-          )}
           <label>
             Email
             <input className="owner-input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
           <label>
             Password
-            <input className="owner-input" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input className="owner-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </label>
           {error && <p className="owner-error">{error}</p>}
           <button className="btn btn-primary login-submit" type="submit" disabled={busy}>
-            {busy ? "Please wait…" : mode === "in" ? "Continue" : "Create account"}
+            {busy ? "Please wait…" : "Continue"}
           </button>
           <p style={{ margin: 0, fontSize: 14, color: "var(--ink-soft)", textAlign: "center" }}>
-            {mode === "in" ? (
-              <>New to Pazebook?{" "}
-                <button type="button" className="text-link-btn" onClick={() => setMode("up")}>Create an account</button></>
-            ) : (
-              <>Already have an account?{" "}
-                <button type="button" className="text-link-btn" onClick={() => setMode("in")}>Sign in</button></>
-            )}
+            New here?{" "}
+            <Link href="/get-started" style={{ color: "var(--brand)", fontWeight: 600 }}>Get your Page Agent →</Link>
           </p>
           <p style={{ margin: 0, fontSize: 13, color: "var(--ink-faint)", textAlign: "center" }}>
             We never ask for your Facebook password — Pages connect on Facebook&apos;s own window.

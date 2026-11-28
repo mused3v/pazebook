@@ -1109,3 +1109,14 @@ a.mini-card:hover { text-decoration: none; border-color: var(--brand); }
   .monitor-panel { padding: 16px; }
   .pipeline { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---- Get Started (application form) + Admin ---- */
+.gs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+.gs-steps { display: grid; gap: 14px; margin-top: 6px; }
+.gs-step { display: flex; gap: 12px; align-items: flex-start; }
+.gs-step p { margin: 2px 0 0; color: var(--ink-soft); font-size: 14.5px; }
+.gs-num { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-bg); color: var(--brand); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.admin-detail { border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px 16px; margin: 6px 0 12px; background: var(--surface-soft); }
+.admin-detail h4 { margin: 14px 0 6px; }
+.admin-detail p { margin: 4px 0; }
+@media (max-width: 860px) { .gs-grid { grid-template-columns: 1fr; } }
