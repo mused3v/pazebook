@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { DEMO_SERVICES } from "@/lib/platform";
+
+export const metadata = {
+  title: "For Page Owners — Pazebook Agent Platform",
+  description:
+    "Connect your Facebook Page, test AI services in a sandbox, and get a personal AI agent for sales and page management. You approve every post, email and refund.",
+};
+
+export default function ForPages() {
+  return (
+    <div className="wrap">
+      <section className="section">
+        <h1 className="section-title" style={{ fontSize: 30 }}>For Page Owners</h1>
+        <p className="section-sub" style={{ maxWidth: 640 }}>
+          One login for your whole shop. Connect your Facebook Page the official
+          way, test each service in a safe sandbox first, and switch on a personal
+          AI agent that sells and manages your Page — while you stay in control.
+        </p>
+        <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link className="btn btn-primary" href="/owner/login">Owner login</Link>
+          <Link className="btn btn-outline" href="/owner">Open the dashboard</Link>
+        </p>
+      </section>
+
+      <section className="section">
+        <h2 className="section-title">How it works</h2>
+        <div className="owner-grid">
+          <div className="owner-card">
+            <h3>1. Create your account</h3>
+            <p>Sign up with your own email and password. Your login is yours — we never ask for your Facebook password, OTP, or any developer key.</p>
+          </div>
+          <div className="owner-card">
+            <h3>2. Connect your Page</h3>
+            <p>Tap Connect, log in on Facebook yourself, choose your Page, and tap Allow. That official Meta flow is the only connection method.</p>
+          </div>
+          <div className="owner-card">
+            <h3>3. Test in the sandbox</h3>
+            <p>Try the sales chat on your own products, hear the receptionist script, and preview marketing drafts — nothing goes live until you switch it on.</p>
+          </div>
+          <div className="owner-card">
+            <h3>4. Approve the big things</h3>
+            <p>The agent replies, takes orders and sends reports on its own. Posts, emails, refunds and ad spend are prepared as drafts — you approve each one.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <h2 className="section-title">Services for your Page</h2>
+        <p className="section-sub">Switch each one ON or OFF per Page, from your dashboard.</p>
+        <div className="owner-grid">
+          {DEMO_SERVICES.map((s) => (
+            <div className="owner-card" key={s.id}>
+              <h3>{s.name}</h3>
+              <p>{s.blurb}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingBottom: 48 }}>
+        <h2 className="section-title">Your agent, your rules</h2>
+        <p className="section-sub" style={{ maxWidth: 640 }}>
+          Edit your catalogue, prices, tone and replies yourself — changes apply
+          instantly. Your Page data stays private to your Page, and a mobile app
+          on the same account is coming later.
+        </p>
+        <Link className="btn btn-primary" href="/owner/login">Start with the demo login</Link>
+      </section>
+    </div>
+  );
+}

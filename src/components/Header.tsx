@@ -20,6 +20,7 @@ export default function Header() {
             Escrow · Buy Safe
           </Link>
           <Link href="/premium">Premium</Link>
+          <Link href="/for-pages">For Page Owners</Link>
           <button
             type="button"
             className="lang-toggle"

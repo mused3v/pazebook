@@ -338,3 +338,23 @@ button, input, select { font: inherit; }
   .score-bar-row { grid-template-columns: 120px 1fr 70px; }
   .stepper-label { font-size: 11px; }
 }
+
+/* ----------------------- Owner platform ----------------------- */
+.owner-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.owner-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px;
+}
+.owner-card h3 { margin-bottom: 6px; }
+.owner-card p { color: var(--ink-soft); margin: 0 0 10px; }
+.owner-input {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); margin-top: 6px;
+}
+.owner-error { color: var(--danger) !important; }
+.owner-toggle { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.chat-box { display: flex; flex-direction: column; gap: 10px; max-height: 440px; overflow-y: auto; }
+.chat-msg { max-width: 85%; padding: 10px 12px; border-radius: 12px; }
+.chat-bot { background: var(--surface-soft); border: 1px solid var(--line); align-self: flex-start; }
+.chat-user { background: var(--brand); color: #fff; align-self: flex-end; }
+.chat-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
