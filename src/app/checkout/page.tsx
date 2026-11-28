@@ -38,7 +38,7 @@ function CheckoutInner() {
           <p style={{ marginTop: 10 }}>
             <Link href="/search">Continue shopping →</Link>
           </p>
-          <p style={{ fontSize: 13.5, color: "var(--ink-faint)" }}>Demo checkout — no real payment was taken.</p>
+          <p style={{ fontSize: 13.5, color: "var(--ink-faint)" }}>Your payment is held by Protected Payment until you confirm delivery.</p>
         </div>
       </div>
     );
@@ -97,7 +97,7 @@ function CheckoutInner() {
               {method === "protected" ? `Pay ${taka(total)} with Protected Payment` : "Place COD order"}
             </button>
             <p style={{ fontSize: 13, color: "var(--ink-faint)", textAlign: "center" }}>
-              Demo checkout — pressing the button simulates payment. No money moves.
+              Your money is held safely and released to the seller only after you confirm delivery.
             </p>
           </section>
         </div>

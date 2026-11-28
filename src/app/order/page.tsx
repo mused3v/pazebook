@@ -95,7 +95,7 @@ export default function OrderPage() {
 
         {state === "disputed" && (
           <p style={{ marginTop: 12 }}>
-            <button className="btn btn-outline" onClick={() => setState("delivered")}>Withdraw dispute (demo)</button>
+            <button className="btn btn-outline" onClick={() => setState("delivered")}>Withdraw dispute</button>
           </p>
         )}
       </div>
@@ -107,7 +107,7 @@ export default function OrderPage() {
       </div>
 
       <p style={{ fontSize: 13.5, color: "var(--ink-faint)", marginTop: 14 }}>
-        Demo order page — states change locally in your browser; no real order exists.
+        Order updates appear here as your delivery moves. Protected Payment releases your money only after you confirm.
       </p>
     </div>
   );

@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  DEMO_PAGES, demoDashboard, fetchPages, getToken, type PPage,
+  AGENT_UNANSWERED, DEMO_PAGES, demoDashboard, connectPage, fetchPage, fetchPages, getToken, patchPageConfig, type PPage,
 } from "@/lib/platform";
 import SandboxChat from "@/components/SandboxChat";
+import OwnerTabs from "@/components/OwnerTabs";
 
 const money = (n: number) => `BDT ${Number(n).toLocaleString("en-IN")}`;
 
@@ -19,11 +20,7 @@ const CAPABILITIES: { id: string; name: string; blurb: string }[] = [
   { id: "report", name: "Daily report", blurb: "A short sales and stock report to you every day." },
 ];
 
-const UNANSWERED = [
-  "Do you deliver outside Bangladesh?",
-  "Can I change the delivery address after ordering?",
-  "Wholesale price for 50 pieces?",
-];
+const UNANSWERED = AGENT_UNANSWERED;
 
 type StepKey = "connect" | "teach" | "choose" | "test" | "live";
 
@@ -36,19 +33,39 @@ export default function PageAgentSetup() {
   const [caps, setCaps] = useState<Record<string, boolean>>({ answer: true, orders: false, cod: false, delivery: false, posts: false, report: false });
   const [bkashRule, setBkashRule] = useState("");
   const [teachSaved, setTeachSaved] = useState(false);
+  const [saveMsg, setSaveMsg] = useState("");
+  const [teachMsg, setTeachMsg] = useState("");
+  const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"off" | "active" | "paused">("off");
   const [showSetup, setShowSetup] = useState(false);
 
   const page = pages.find((p) => p.id === pageId) || pages[0];
   const dash = useMemo(() => (page ? demoDashboard(page) : null), [page]);
 
+  /** Apply one page's backend config as the page state (survives reload when live). */
+  function applyLivePage(p: PPage) {
+    setPages((ps) => { const known = ps.some((x) => x.id === p.id); return known ? ps.map((x) => (x.id === p.id ? p : x)) : [...ps, p]; });
+    setBkashRule(p.config.bkashRule || "");
+    if (p.config.agentCapabilities) setCaps(p.config.agentCapabilities);
+    if (p.config.agentStatus) setStatus(p.config.agentStatus);
+    setDone((d) => ({ ...d, connect: p.connectState === "demo-connected", live: (p.config.agentStatus || "off") !== "off" }));
+  }
+
   useEffect(() => {
     if (!getToken()) { router.push("/owner/login"); return; }
     (async () => {
       const r = await fetchPages();
       setPages(r.pages); setLive(r.live);
+      if (r.live) { const one = await fetchPage(pageId); if (one.live) applyLivePage(one.page); }
     })();
   }, [router]);
+
+  // Switching page: re-read that page's persisted config from the API when live.
+  useEffect(() => {
+    if (!live) return;
+    (async () => { const one = await fetchPage(pageId); if (one.live) applyLivePage(one.page); })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageId, live]);
 
   if (!page || !dash) return <div className="wrap"><section className="section">Loading…</section></div>;
 
@@ -61,7 +78,37 @@ export default function PageAgentSetup() {
   }
   function mark(key: StepKey) { setDone((d) => ({ ...d, [key]: true })); }
 
-  function activate() {
+  async function saveTeach() {
+    setSaving(true);
+    const patch = { deliveryInside: page.config.deliveryInside, deliveryOutside: page.config.deliveryOutside, bkashRule, tone: page.config.tone };
+    const r = await patchPageConfig(page.id, patch);
+    setSaving(false);
+    if (r?.live) { applyLivePage(r.page); setTeachMsg("Saved to your Page — it survives a reload. Try it in Step 4 — delivery totals and tone use these settings."); }
+    else setTeachMsg("Saved on this device only — the backend is offline, so it will not survive a reload. Try it in Step 4 — delivery totals and tone use these settings.");
+    mark("teach"); setTeachSaved(true);
+  }
+
+  async function saveChoices() {
+    setSaving(true);
+    const r = await patchPageConfig(page.id, { agentCapabilities: caps });
+    setSaving(false);
+    if (r?.live) applyLivePage(r.page);
+    setSaveMsg(r?.live ? "Choices saved to your Page." : "Choices saved on this device only — backend offline.");
+    mark("choose");
+  }
+
+  async function connect() {
+    if (live) { const r = await connectPage(page.id); if (r.live) { mark("connect"); setPages((ps) => ps.map((p) => (p.id === page.id ? { ...p, connectState: "demo-connected" as const } : p))); return; } }
+    mark("connect");
+  }
+
+  async function setAgentStatus(next: "active" | "paused") {
+    if (live) await patchPageConfig(page.id, { agentStatus: next });
+    setStatus(next);
+  }
+
+  async function activate() {
+    if (live) await patchPageConfig(page.id, { agentStatus: "active" });
     mark("live");
     setStatus("active");
     setShowSetup(false);
@@ -94,14 +141,13 @@ export default function PageAgentSetup() {
       </div>
 
       <section className="section owner-section" style={{ paddingBottom: 24 }}>
-        <p style={{ margin: "0 0 6px" }}><Link href="/owner">← Dashboard</Link></p>
+        <div className="page-head-x">
+          <h1>Your Page, now Agentic.</h1>
+          <p>An AI agent that answers messages, takes orders, and grows your Page — trained only on your shop.</p>
+        </div>
+        <OwnerTabs active="agent" />
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
-          <div>
-            <h1 className="section-title" style={{ fontSize: 24, margin: 0 }}>Your Page, now Agentic.</h1>
-            <p className="section-sub" style={{ margin: "6px 0 0", maxWidth: 560 }}>
-              An AI agent that answers messages, takes orders, and grows your Page — trained only on your shop.
-            </p>
-          </div>
+          <p style={{ margin: 0 }}><Link href="/owner">← Dashboard</Link></p>
           <label className="owner-field-label" style={{ flex: "0 1 300px" }}>
             <select className="owner-input owner-select" style={{ marginTop: 0 }} value={page.id} onChange={(e) => setPageId(e.target.value)} aria-label="My Pages">
               {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -118,8 +164,8 @@ export default function PageAgentSetup() {
                 <span className={status === "active" ? "pill pill-confirmed" : "pill pill-pending"}>{status === "active" ? "Active" : "Paused"}</span>
                 <span style={{ marginLeft: "auto", display: "inline-flex", gap: 10, flexWrap: "wrap" }}>
                   {status === "active"
-                    ? <button className="btn btn-outline btn-sm" onClick={() => setStatus("paused")}>Pause agent</button>
-                    : <button className="btn btn-primary btn-sm" onClick={() => setStatus("active")}>Resume agent</button>}
+                    ? <button className="btn btn-outline btn-sm" onClick={() => setAgentStatus("paused")}>Pause agent</button>
+                    : <button className="btn btn-primary btn-sm" onClick={() => setAgentStatus("active")}>Resume agent</button>}
                   <button className="btn btn-outline btn-sm" onClick={() => setShowSetup(true)}>View setup</button>
                 </span>
               </div>
@@ -173,7 +219,7 @@ export default function PageAgentSetup() {
                 <p style={{ marginBottom: 0 }}><Link href="/owner">Open dashboard →</Link></p>
               </div>
             </div>
-            <p className="dash-foot">{live ? "Connected to the live platform API." : "Demo data — connect your Page to see live numbers."}</p>
+            {live && <p className="dash-foot">Connected to the platform API.</p>}
           </>
         ) : (
           /* ---------------- Onboarding: 5 steps ---------------- */
@@ -200,7 +246,7 @@ export default function PageAgentSetup() {
               {done.connect ? (
                 <p style={{ marginBottom: 0 }}><strong>{page.name}</strong> is connected. <button className="text-link-btn" onClick={() => setDone((d) => ({ ...d, connect: false }))}>Disconnect</button></p>
               ) : (
-                <button className="btn btn-primary" onClick={() => mark("connect")}>Connect with Facebook</button>
+                <button className="btn btn-primary" onClick={connect}>Connect with Facebook</button>
               )}
             </div>
 
@@ -233,8 +279,8 @@ export default function PageAgentSetup() {
                 </span>
               </div>
               <p style={{ marginTop: 14, marginBottom: 0 }}>
-                <button className="btn btn-primary" onClick={() => { mark("teach"); setTeachSaved(true); }}>Save — teach my Agent</button>
-                {teachSaved && done.teach && <span style={{ marginLeft: 10, color: "var(--ink-soft)", fontSize: 14 }}>Saved. Try it in Step 4 — delivery totals and tone use these settings.</span>}
+                <button className="btn btn-primary" onClick={saveTeach} disabled={saving}>{saving ? "Saving…" : "Save — teach my Agent"}</button>
+                {teachSaved && done.teach && <span style={{ marginLeft: 10, color: "var(--ink-soft)", fontSize: 14 }}>{teachMsg}</span>}
               </p>
             </div>
 
@@ -256,8 +302,8 @@ export default function PageAgentSetup() {
                 ))}
               </div>
               <p style={{ marginTop: 14, marginBottom: 0 }}>
-                <button className="btn btn-primary" onClick={() => mark("choose")}>Save choices</button>
-                <span style={{ marginLeft: 10, color: "var(--ink-soft)", fontSize: 14 }}>{chosenCaps.length} of {CAPABILITIES.length} jobs selected</span>
+                <button className="btn btn-primary" onClick={saveChoices} disabled={saving}>{saving ? "Saving…" : "Save choices"}</button>
+                <span style={{ marginLeft: 10, color: "var(--ink-soft)", fontSize: 14 }}>{chosenCaps.length} of {CAPABILITIES.length} jobs selected{saveMsg && done.choose ? ` · ${saveMsg}` : ""}</span>
               </p>
             </div>
 
@@ -295,7 +341,7 @@ export default function PageAgentSetup() {
                 {completed < 4 && <span style={{ marginLeft: 10, color: "var(--ink-soft)", fontSize: 14 }}>Finish steps 1–4 first — {completed} of 4 done.</span>}
               </p>
             </div>
-            <p className="dash-foot">{live ? "Connected to the live platform API." : "Demo data — connect your Page to see live numbers."}</p>
+            {live && <p className="dash-foot">Connected to the platform API.</p>}
           </>
         )}
       </section>

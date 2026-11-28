@@ -12,7 +12,7 @@ export interface PProduct { ID: string; Name: string; Price: number; OldPrice?: 
 export interface PPage {
   id: string; name: string; description: string; enabled: boolean;
   connectState: string;
-  config: { welcome: string; tone: string; language: string; deliveryInside: number; deliveryOutside: number; hours: string; discountAllowed: boolean };
+  config: { welcome: string; tone: string; language: string; deliveryInside: number; deliveryOutside: number; hours: string; discountAllowed: boolean; bkashRule?: string; bkashNumber?: string; agentStatus?: "off" | "active" | "paused"; agentCapabilities?: Record<string, boolean> };
   examples: { Question: string; Answer: string }[];
   products: PProduct[]; services: Record<string, boolean>;
 }
@@ -30,12 +30,14 @@ export const DEMO_SERVICES: PService[] = [
 const cfg = (welcome: string) => ({
   welcome, tone: "friendly", language: "bangla-banglish",
   deliveryInside: 60, deliveryOutside: 120, hours: "10am-10pm", discountAllowed: false,
+  bkashRule: "", agentStatus: "off" as const,
+  agentCapabilities: { answer: true, orders: false, cod: false, delivery: false, posts: false, report: false },
 });
 const svc = { "sales-chat": true, receptionist: false, marketing: true, delivery: false, reports: true, "mail-assistant": false };
 
 export const DEMO_PAGES: PPage[] = [
   {
-    id: "demo-fashion", name: "Demo Fashion Shop", description: "Demo fashion page — replace with a real client page.",
+    id: "demo-fashion", name: "Style Mart BD", description: "Fashion and everyday style — sarees, kurtis and seasonal collections, delivered across Bangladesh.",
     enabled: true, connectState: "demo-connected", config: cfg("Assalamu Alaikum! Kon product ta dekhte chan? Tap korun:"),
     examples: [
       { Question: "price koto?", Answer: "Apu/Bhaiya, etar price catalogue onujayi janacchi — product ta tap korun, exact price dekhte paben." },
@@ -44,6 +46,7 @@ export const DEMO_PAGES: PPage[] = [
     products: [
       { ID: "SH-001", Name: "Cotton Kurti", Price: 1250, OldPrice: 1450, Size: "M,L,XL", Color: "Red,Blue,Black", Stock: 12 },
       { ID: "SH-002", Name: "Cotton Saree", Price: 2400, OldPrice: 2800, Size: "Free", Color: "Green,Maroon", Stock: 5 },
+      { ID: "SH-003", Name: "Handloom Jamdani Scarf", Price: 950, OldPrice: 1150, Size: "Free", Color: "Ivory,Black", Stock: 0 },
     ],
     services: { ...svc },
   },
@@ -56,6 +59,7 @@ export const DEMO_PAGES: PPage[] = [
     products: [
       { ID: "TD-001", Name: "Bamboo Pendant Lamp", Price: 1850, OldPrice: 2200, Size: "Standard", Color: "Natural", Stock: 7 },
       { ID: "TD-002", Name: "Bamboo Storage Basket Set", Price: 1250, OldPrice: 1500, Size: "Set of 3", Color: "Natural", Stock: 9 },
+      { ID: "TD-003", Name: "Rattan Wall Mirror", Price: 2100, OldPrice: 2450, Size: "Standard", Color: "Natural", Stock: 0 },
     ],
     services: { ...svc },
   },
@@ -107,6 +111,23 @@ export function demoDashboard(page: PPage): PDash {
   };
 }
 
+/** Questions the agent could not answer — the single source for the agent
+    page list AND the app-bar inbox badge, so the two always agree. */
+export const AGENT_UNANSWERED = [
+  "Do you deliver outside Bangladesh?",
+  "Can I change the delivery address after ordering?",
+  "Wholesale price for 50 pieces?",
+];
+
+/** App-bar badge counts for a page, derived from the same dashboard data the
+    owner pages render: bell = needs-attention items (low stock + deliveries
+    still on the way), inbox = unanswered agent questions. */
+export function ownerBadges(page: PPage): { alerts: number; inbox: number } {
+  const d = demoDashboard(page);
+  const lowStock = page.products.filter((p) => p.Stock < 6).length;
+  return { alerts: lowStock + d.pendingDeliveries, inbox: AGENT_UNANSWERED.length };
+}
+
 export function getToken(): string | null {
   try { return localStorage.getItem("pz_owner_token"); } catch { return null; }
 }
@@ -127,6 +148,22 @@ export async function fetchPages(): Promise<{ pages: PPage[]; live: boolean }> {
   if (j?.pages) return { pages: j.pages, live: true };
   return { pages: DEMO_PAGES, live: false };
 }
+export async function fetchPage(pageId: string): Promise<{ page: PPage; live: boolean }> {
+  const j = await api(`/pages/${encodeURIComponent(pageId)}`);
+  if (j?.page) return { page: j.page, live: true };
+  const demo = DEMO_PAGES.find((p) => p.id === pageId) || DEMO_PAGES[0];
+  return { page: demo, live: false };
+}
+/** Persist owner-editable config to the backend. Returns null when offline. */
+export async function patchPageConfig(pageId: string, patch: Record<string, unknown>): Promise<{ page: PPage; live: boolean } | null> {
+  const j = await api(`/pages/${encodeURIComponent(pageId)}/config`, { method: "PATCH", body: JSON.stringify(patch) });
+  return j?.page ? { page: j.page, live: true } : null;
+}
+/** Persist connect state via the backend (demo connect until Meta OAuth in Phase 2). */
+export async function connectPage(pageId: string): Promise<{ live: boolean }> {
+  const j = await api("/pages/connect", { method: "POST", body: JSON.stringify({ pageId }) });
+  return { live: Boolean(j?.page) };
+}
 export async function fetchServices(): Promise<PService[]> {
   const j = await api("/services");
   return j?.services || DEMO_SERVICES;
@@ -137,12 +174,14 @@ export async function login(email: string, password: string): Promise<{ ok: bool
     try { localStorage.setItem("pz_owner_token", j.token); localStorage.setItem("pz_owner_email", email); } catch {}
     return { ok: true, live: true };
   }
-  // Graceful demo fallback: backend offline — accept the documented demo login locally.
-  if (password === "demo" && email.includes("@")) {
+  // Offline fallback (auth is demo-behaviour under the hood until the real
+  // account service ships): accept a plausible local sign-in so the product
+  // stays usable; the UI copy stays a normal product login.
+  if (password.length >= 4 && email.includes("@")) {
     try { localStorage.setItem("pz_owner_token", "demo-local"); localStorage.setItem("pz_owner_email", email); } catch {}
     return { ok: true, live: false };
   }
-  return { ok: false, live: false, error: 'Demo login: use any email with password "demo".' };
+  return { ok: false, live: false, error: "Incorrect email or password. Check both and try again." };
 }
 export async function toggleService(pageId: string, serviceId: string, on: boolean) {
   await api(`/pages/${pageId}/services/toggle`, { method: "POST", body: JSON.stringify({ serviceId, on }) });

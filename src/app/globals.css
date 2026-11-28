@@ -641,3 +641,109 @@ a.owner-nav-item.active { color: var(--brand); }
 .fp-benefit-row { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid var(--line-soft); font-size: 15px; }
 .fp-benefit-row:last-child { border-bottom: none; }
 .fp-benefit-row .benefit-mark { color: var(--brand); font-weight: 700; flex: none; }
+
+/* ================= Benchmark app shell (MuseTrade-level density) =================
+   Compact app bar with search pill + badged icon buttons, owner tab row,
+   big-number summary cards with action grids, and list sections with
+   search + segmented control + switch. One accent, thin line icons. */
+.appbar-inner { gap: 14px; }
+.app-search {
+  flex: 1 1 340px; max-width: 520px; display: flex; align-items: center; gap: 8px;
+  background: var(--surface-soft); border: 1px solid var(--line); border-radius: 999px;
+  padding: 0 14px; min-height: 42px; color: var(--ink-faint);
+}
+.app-search:focus-within { border-color: var(--brand); background: var(--surface); color: var(--brand); }
+.app-search input {
+  flex: 1; min-width: 0; border: none; background: none; outline: none; color: var(--ink);
+  font-size: 15px; padding: 9px 0;
+}
+.appbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.header-nav { margin-left: 0; }
+.app-icon-btn {
+  position: relative; width: 42px; height: 42px; flex: none; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.app-icon-btn:hover { border-color: var(--ink-faint); text-decoration: none; }
+.app-badge {
+  position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px;
+  border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700;
+  display: grid; place-items: center; border: 2px solid var(--surface); font-variant-numeric: tabular-nums;
+}
+.app-menu {
+  border-top: 1px solid var(--line-soft); background: var(--surface);
+  max-width: var(--max); margin: 0 auto; padding: 6px 16px 10px; display: flex; gap: 4px; flex-wrap: wrap;
+}
+.app-menu-item { color: var(--ink); font-weight: 600; font-size: 14.5px; padding: 9px 12px; border-radius: 10px; }
+.app-menu-item:hover { background: var(--surface-soft); text-decoration: none; }
+.app-menu-item.active { background: var(--brand-bg); color: var(--brand); }
+
+/* Page head — large bold title + one grey subtitle line */
+.page-head-x { margin: 4px 0 16px; }
+.page-head-x h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+.page-head-x p { color: var(--ink-soft); margin: 5px 0 0; font-size: 15.5px; }
+
+/* Owner tab row — pills with underline indicator, scrolls on phone */
+.owner-tabs {
+  display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 2px -2px 14px; padding: 2px 2px 0;
+}
+.owner-tabs::-webkit-scrollbar { display: none; }
+.owner-tab {
+  position: relative; flex: none; border: none; background: none; cursor: pointer; font: inherit;
+  font-size: 15px; font-weight: 600; color: var(--ink-soft); padding: 9px 14px 11px; border-radius: 10px 10px 0 0;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+}
+a.owner-tab { text-decoration: none; }
+.owner-tab:hover { color: var(--ink); text-decoration: none; }
+.owner-tab.active { color: var(--ink); font-weight: 700; background: var(--surface-soft); }
+.owner-tab.active::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px;
+  border-radius: 3px 3px 0 0; background: var(--brand);
+}
+.tab-new-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); flex: none; }
+
+/* Big-number summary card + distribution bar + action grid */
+.summary-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.summary-label { color: var(--ink-soft); font-size: 14.5px; }
+.summary-value { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.summary-change { font-size: 14.5px; color: var(--ink-soft); margin-top: 2px; }
+.summary-change strong { color: var(--ink); }
+.dist-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--surface-soft); margin: 14px 0 8px; }
+.dist-bar span { display: block; height: 100%; }
+.dist-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink-soft); }
+.dist-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.action-grid .btn { min-height: 52px; display: inline-flex; align-items: center; justify-content: center; width: 100%; }
+
+/* List section — own search, segmented control, switch row */
+.list-search {
+  display: flex; align-items: center; gap: 8px; background: var(--surface-soft);
+  border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-height: 42px; flex: 0 1 230px;
+}
+.list-search input { flex: 1; min-width: 0; border: none; background: none; outline: none; font-size: 15px; color: var(--ink); padding: 9px 0; }
+.switch-row { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14.5px; padding: 10px 0 2px; }
+.switch { position: relative; width: 48px; height: 28px; flex: none; border: none; border-radius: 999px; background: #cfd9de; cursor: pointer; padding: 0; transition: background-color 0.15s ease; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left 0.15s ease; }
+.switch[aria-checked="true"] { background: var(--brand); }
+.switch[aria-checked="true"]::after { left: 23px; }
+.list-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line-soft); }
+.list-row:last-child { border-bottom: none; }
+
+@media (max-width: 768px) {
+  .appbar-inner { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; }
+  .logo-word { display: none; }
+  .app-search { order: 3; flex: 1 1 100%; max-width: none; min-height: 46px; }
+  .app-search input { font-size: 16px; }
+  .header-nav { display: none; }
+  .appbar-actions { gap: 7px; }
+  .app-icon-btn { width: 44px; height: 44px; }
+  .page-head-x h1 { font-size: 26px; }
+  .summary-card { padding: 16px; border-radius: 14px; }
+  .summary-value { font-size: 34px; }
+  .owner-tab { padding: 8px 12px 10px; font-size: 14.5px; }
+  .list-search { flex: 1 1 100%; }
+}
+@media (min-width: 769px) {
+  .app-search { order: 0; }
+}

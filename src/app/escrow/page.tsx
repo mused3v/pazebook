@@ -56,7 +56,7 @@ export default function EscrowPage() {
           </Link>
         </p>
         <p style={{ marginTop: 4 }}>
-          <Link href="/checkout?product=earbuds-soundpods">Try the demo checkout →</Link>
+          <Link href="/checkout?product=earbuds-soundpods">Try a checkout →</Link>
         </p>
       </section>
 

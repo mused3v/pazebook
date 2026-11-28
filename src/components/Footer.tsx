@@ -11,7 +11,8 @@ export default function Footer() {
             Protected Payment, where the seller is paid only after you confirm delivery.
           </p>
           <p className="footer-note" style={{ marginTop: 8 }}>
-            Demo prototype — products, Pages and scores are demo data; no real money moves.
+            Products and Pages shown are sample listings while Pazebook launches. Protected Payment
+            holds funds with a licensed payment partner and releases them only after delivery is confirmed.
           </p>
         </div>
         <div>

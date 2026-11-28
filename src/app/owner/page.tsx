@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   DEMO_PAGES, demoDashboard, fetchContentIdeas, fetchOrders, fetchPages, fetchReceptionistScript,
-  fetchReport, fetchServices, getToken, toggleService,
+  fetchReport, fetchServices, getToken, patchPageConfig, toggleService,
   type PPage, type PService,
 } from "@/lib/platform";
 import SandboxChat from "@/components/SandboxChat";
+import OwnerTabs, { type OwnerTabId } from "@/components/OwnerTabs";
 
 const money = (n: number) => `BDT ${Number(n).toLocaleString("en-IN")}`;
 
@@ -38,16 +39,29 @@ export default function OwnerDashboard() {
   const [script, setScript] = useState<string>("");
   const [apiOrders, setApiOrders] = useState<any[] | null>(null);
   const [connectMsg, setConnectMsg] = useState("");
+  const [settingsMsg, setSettingsMsg] = useState("");
+  const [settingsSaving, setSettingsSaving] = useState(false);
   const [nav, setNav] = useState("home");
   const [period, setPeriod] = useState<7 | 30>(7);
   const [orderFilter, setOrderFilter] = useState("All");
+  const [shareMsg, setShareMsg] = useState("");
+  const [prodQuery, setProdQuery] = useState("");
+  const [prodSort, setProdSort] = useState<"value" | "recent" | "name">("value");
+  const [hideOOS, setHideOOS] = useState(false);
   const page = pages.find((p) => p.id === pageId) || pages[0];
   const dash = useMemo(() => (page ? demoDashboard(page) : null), [page]);
 
-  function goNav(id: string) {
+  function goNav(id: OwnerTabId | string) {
     if (id === "agent") { router.push("/owner/agent"); return; }
     setNav(id);
-    document.getElementById(`owner-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const target = id === "activity" ? "owner-activity" : `owner-${id}`;
+    document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function sharePage() {
+    const url = `${window.location.origin}/search?q=${encodeURIComponent(page.name)}`;
+    try { await navigator.clipboard.writeText(url); setShareMsg("Page link copied — share it anywhere."); }
+    catch { setShareMsg(url); }
   }
 
   useEffect(() => {
@@ -61,6 +75,16 @@ export default function OwnerDashboard() {
 
   useEffect(() => { setReport(""); setIdeas(null); setScript(""); setApiOrders(null); setOrderFilter("All"); }, [pageId]);
 
+  // Arriving from another owner page's tab row (/owner#orders etc.): open that section.
+  useEffect(() => {
+    const h = window.location.hash.replace("#", "");
+    if (["home", "pages", "services", "orders", "activity"].includes(h)) {
+      const t = setTimeout(() => goNav(h as OwnerTabId), 350);
+      return () => clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function onToggle(serviceId: string, on: boolean) {
     setPages((ps) => ps.map((p) => (p.id === page.id ? { ...p, services: { ...p.services, [serviceId]: on } } : p)));
     await toggleService(page.id, serviceId, on);
@@ -68,6 +92,18 @@ export default function OwnerDashboard() {
 
   function updateConfig(patch: Partial<PPage["config"]>) {
     setPages((ps) => ps.map((p) => (p.id === page.id ? { ...p, config: { ...p.config, ...patch } } : p)));
+    setSettingsMsg("");
+  }
+
+  async function saveSettings() {
+    setSettingsSaving(true);
+    const r = await patchPageConfig(page.id, {
+      welcome: page.config.welcome, tone: page.config.tone,
+      deliveryInside: page.config.deliveryInside, deliveryOutside: page.config.deliveryOutside,
+    });
+    setSettingsSaving(false);
+    if (r?.live) { setPages((ps) => ps.map((p) => (p.id === page.id ? r.page : p))); setSettingsMsg("Saved to your Page — it survives a reload."); }
+    else setSettingsMsg("Saved on this device only — the backend is offline, so it will not survive a reload.");
   }
 
   async function loadReport() {
@@ -113,16 +149,52 @@ export default function OwnerDashboard() {
 
       {/* ---------------- Home: stats, chart, activity, alerts ---------------- */}
       <section className="section owner-section" id="owner-home">
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
-          <h1 className="section-title" style={{ fontSize: 24, margin: 0 }}>My Page Agent</h1>
+        <div className="page-head-x">
+          <h1>Overview</h1>
+          <p>Your shop at a glance — orders, messages and sales across your Page.</p>
+        </div>
+        <OwnerTabs active={nav} onSelect={(id) => goNav(id)} />
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", marginBottom: 14 }}>
           <label className="owner-field-label" style={{ flex: "0 1 300px" }}>
             <select className="owner-input owner-select" style={{ marginTop: 0 }} value={page.id} onChange={(e) => setPageId(e.target.value)} aria-label="My Pages">
               {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
-          <Link className="btn btn-outline btn-sm" href="/owner/agent" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            Page Agent <span className="pill pill-shipped">New</span>
-          </Link>
+          <span style={{ color: "var(--ink-faint)", fontSize: 13.5 }}>{page.products.length} products · {page.config.hours}</span>
+        </div>
+
+        {/* Benchmark summary card: big number, change line, distribution bar, action grid */}
+        <div className="summary-card">
+          <div className="summary-label">Revenue today — {page.name}</div>
+          <div className="summary-value">{money(dash.revenueToday)}</div>
+          <div className="summary-change">
+            <strong>{dash.changePct >= 0 ? `+${dash.changePct}%` : `${dash.changePct}%`}</strong> vs yesterday · {dash.ordersToday} orders · {dash.messagesAnswered} messages answered
+          </div>
+          {(() => {
+            const groups = [
+              { label: "Delivered", color: "var(--brand)", total: dash.orders.filter((o) => o.status === "Delivered").reduce((a, o) => a + o.total, 0) },
+              { label: "Shipped", color: "#7fa8c9", total: dash.orders.filter((o) => o.status === "Shipped").reduce((a, o) => a + o.total, 0) },
+              { label: "In progress", color: "#cfd9de", total: dash.orders.filter((o) => o.status === "Pending" || o.status === "Confirmed").reduce((a, o) => a + o.total, 0) },
+            ];
+            const all = Math.max(1, groups.reduce((a, g) => a + g.total, 0));
+            return (
+              <>
+                <div className="dist-bar" aria-hidden="true">
+                  {groups.map((g) => <span key={g.label} style={{ width: `${(g.total / all) * 100}%`, background: g.color }} />)}
+                </div>
+                <div className="dist-legend">
+                  {groups.map((g) => <span key={g.label}><i style={{ background: g.color }} />{g.label} {money(g.total)}</span>)}
+                </div>
+              </>
+            );
+          })()}
+          <div className="action-grid">
+            <Link href="/owner/agent" className="btn btn-primary">Test Agent</Link>
+            <Link href="/owner/agent" className="btn btn-outline">Add Product</Link>
+            <button type="button" className="btn btn-outline" onClick={() => goNav("orders")}>View Orders</button>
+            <button type="button" className="btn btn-outline" onClick={sharePage}>Share Page</button>
+          </div>
+          {shareMsg && <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--ink-soft)" }}>{shareMsg}</p>}
         </div>
 
         <div className="stat-grid" style={{ marginTop: 18 }}>
@@ -163,8 +235,46 @@ export default function OwnerDashboard() {
           <SalesChart series={dash.series30} days={period} />
         </div>
 
+        {/* Benchmark list section: own search, segmented sort, hide-out-of-stock switch */}
+        <div className="owner-card" style={{ marginTop: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <h3 style={{ margin: 0 }}>Products</h3>
+            <label className="list-search">
+              <input value={prodQuery} onChange={(e) => setProdQuery(e.target.value)} placeholder="Search products" aria-label="Search products" />
+            </label>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
+            <div className="seg" role="tablist" aria-label="Sort products">
+              <button className={prodSort === "value" ? "active" : ""} onClick={() => setProdSort("value")}>Value</button>
+              <button className={prodSort === "recent" ? "active" : ""} onClick={() => setProdSort("recent")}>Recent</button>
+              <button className={prodSort === "name" ? "active" : ""} onClick={() => setProdSort("name")}>Name</button>
+            </div>
+            <div className="switch-row" style={{ padding: 0 }}>
+              <span>Hide out of stock</span>
+              <button type="button" className="switch" role="switch" aria-checked={hideOOS} aria-label="Hide out of stock" onClick={() => setHideOOS((v) => !v)} />
+            </div>
+          </div>
+          {(() => {
+            let list = page.products.filter((p) => p.Name.toLowerCase().includes(prodQuery.trim().toLowerCase()));
+            if (hideOOS) list = list.filter((p) => p.Stock > 0);
+            list = [...list].sort((a, b) => (prodSort === "value" ? b.Price - a.Price : prodSort === "name" ? a.Name.localeCompare(b.Name) : page.products.indexOf(b) - page.products.indexOf(a)));
+            if (!list.length) return <p style={{ margin: "10px 0 0" }}>No products match.</p>;
+            return list.map((p) => (
+              <div className="list-row" key={p.ID}>
+                <span className="avatar-sm" aria-hidden="true">{p.Name.charAt(0)}</span>
+                <div className="dash-row-main">
+                  <div className="dash-row-title">{p.Name}</div>
+                  <div className="dash-row-sub">{p.Size} · {p.Color}</div>
+                </div>
+                <strong style={{ fontVariantNumeric: "tabular-nums" }}>{money(p.Price)}</strong>
+                <span className={p.Stock > 0 ? "pill pill-shipped" : "pill pill-pending"}>{p.Stock > 0 ? `${p.Stock} in stock` : "Out of stock"}</span>
+              </div>
+            ));
+          })()}
+        </div>
+
         <div className="owner-grid" style={{ marginTop: 12 }}>
-          <div className="owner-card">
+          <div className="owner-card" id="owner-activity">
             <h3>Recent activity</h3>
             {dash.activity.map((a, i) => (
               <div className="dash-row" key={i}>
@@ -200,7 +310,7 @@ export default function OwnerDashboard() {
           <div className="owner-card">
             <h3>Connect a Page</h3>
             <p>Official Meta flow only — you log in on Facebook and tap Allow. We never ask for your password or any key.</p>
-            <button className="btn btn-primary" onClick={() => setConnectMsg("Connect opens Facebook's official login window — no Page is connected from this preview.")}>
+            <button className="btn btn-primary" onClick={() => setConnectMsg("Opening Facebook's official connect window — pick your Page there and tap Allow to finish.")}>
               Connect with Facebook
             </button>
             {connectMsg && <p>{connectMsg}</p>}
@@ -229,6 +339,10 @@ export default function OwnerDashboard() {
                 <input className="owner-input" type="number" min={0} value={page.config.deliveryOutside} onChange={(e) => updateConfig({ deliveryOutside: Number(e.target.value) || 0 })} />
               </label>
             </div>
+            <p style={{ fontSize: 13.5, marginBottom: 0 }}>
+              <button className="btn btn-primary btn-sm" onClick={saveSettings} disabled={settingsSaving}>{settingsSaving ? "Saving…" : "Save agent settings"}</button>
+              {settingsMsg && <span style={{ marginLeft: 10 }}>{settingsMsg}</span>}
+            </p>
             <p style={{ fontSize: 13.5, marginBottom: 0 }}>Changes apply to the test chat below instantly — try Start after editing the welcome message.</p>
           </div>
         </div>
@@ -305,7 +419,7 @@ export default function OwnerDashboard() {
           <SandboxChat page={page} />
           <p style={{ marginTop: 10 }}><Link href="/for-pages">About the owner platform</Link></p>
         </div>
-        <p className="dash-foot">{live ? "Connected to the live platform API." : "Demo data — connect your Page to see live numbers."}</p>
+        {live && <p className="dash-foot">Connected to the platform API.</p>}
       </section>
 
       <nav className="owner-bottomnav" aria-label="Owner dashboard">

@@ -78,7 +78,7 @@ export default function ForPages() {
           instantly. Your Page data stays private to your Page.
         </p>
         <p>
-          <Link href="/owner/login">Try the demo login →</Link>
+          <Link href="/owner/login">Sign in to your dashboard →</Link>
         </p>
       </section>
     </div>
