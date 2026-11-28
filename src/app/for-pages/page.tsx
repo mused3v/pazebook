@@ -9,15 +9,15 @@ export const metadata = {
 
 export default function ForPages() {
   return (
-    <div className="wrap">
+    <div className="wrap for-pages">
       <section className="section">
-        <h1 className="section-title" style={{ fontSize: 30 }}>For Page Owners</h1>
+        <h1 className="section-title fp-title" style={{ fontSize: 30 }}>For Page Owners</h1>
         <p className="section-sub" style={{ maxWidth: 640 }}>
           One login for your whole shop. Connect your Facebook Page the official
           way, test each service in a safe sandbox first, and switch on a personal
           AI agent that sells and manages your Page — while you stay in control.
         </p>
-        <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <p className="fp-actions">
           <Link className="btn btn-primary" href="/owner/login">Owner login</Link>
           <Link className="btn btn-outline" href="/owner">Open the dashboard</Link>
         </p>
@@ -65,7 +65,9 @@ export default function ForPages() {
           instantly. Your Page data stays private to your Page, and a mobile app
           on the same account is coming later.
         </p>
-        <Link className="btn btn-primary" href="/owner/login">Start with the demo login</Link>
+        <p className="fp-actions">
+          <Link className="btn btn-primary" href="/owner/login">Start with the demo login</Link>
+        </p>
       </section>
     </div>
   );

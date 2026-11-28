@@ -27,25 +27,25 @@ export default function OwnerLogin() {
 
   return (
     <div className="wrap">
-      <section className="section" style={{ maxWidth: 440, margin: "0 auto", paddingBottom: 56 }}>
+      <section className="section login-shell" style={{ maxWidth: 440, margin: "0 auto", paddingBottom: 56 }}>
         <h1 className="section-title">Page Owner Login</h1>
         <p className="section-sub">
           Demo login for testing the platform: any email with password{" "}
           <strong>demo</strong> (pre-filled). Real owner accounts come with the
           full launch. We will never ask for your Facebook password or any key.
         </p>
-        <form onSubmit={submit} className="owner-card" style={{ display: "grid", gap: 12 }}>
+        <form onSubmit={submit} className="owner-card login-form" style={{ display: "grid", gap: 12 }}>
           <label>
             Email
-            <input className="owner-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input className="owner-input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
           <label>
             Password
-            <input className="owner-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input className="owner-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </label>
           {error && <p className="owner-error">{error}</p>}
           {note && <p>{note}</p>}
-          <button className="btn btn-primary" type="submit" disabled={busy}>
+          <button className="btn btn-primary login-submit" type="submit" disabled={busy}>
             {busy ? "Signing in…" : "Sign in to my dashboard"}
           </button>
         </form>

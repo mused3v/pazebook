@@ -57,7 +57,7 @@ export default function PremiumPage() {
         decisions, faster payout, and an earned Trusted-Customer fast-track.
       </p>
 
-      <div style={{ overflowX: "auto" }}>
+      <div className="compare-wrap">
         <table className="compare-table">
           <thead>
             <tr>
@@ -91,7 +91,7 @@ export default function PremiumPage() {
         </p>
       </div>
 
-      <p style={{ marginTop: 18 }}>
+      <p className="action-row" style={{ marginTop: 18 }}>
         <Link href="/search?payment=protected" className="btn btn-primary">Start with free Protected Payment</Link>{" "}
         <Link href="/escrow" className="btn btn-gold">How escrow works</Link>
       </p>

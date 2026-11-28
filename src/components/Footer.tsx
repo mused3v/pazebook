@@ -19,7 +19,8 @@ export default function Footer() {
         </div>
         <div>
           <p className="footer-head">For Page owners</p>
-          <Link href="/search?tab=pages">Claim your Page</Link>
+          <Link href="/for-pages">Claim your Page</Link>
+          <Link href="/owner/login">Owner login</Link>
           <Link href="/escrow">Get the Protected Payment badge</Link>
           <Link href="/premium">Seller Premium — faster payout</Link>
         </div>

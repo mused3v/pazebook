@@ -32,7 +32,7 @@ function CheckoutInner() {
             hours. You will get tracking by SMS. When the parcel arrives, open it, check it, then confirm on
             your order page — that is what releases the money.
           </p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div className="action-row" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/order" className="btn btn-primary">Track this order</Link>
             <Link href="/search" className="btn btn-outline">Continue shopping</Link>
           </div>
@@ -53,7 +53,7 @@ function CheckoutInner() {
               <label htmlFor="phone">Mobile number (+880)</label>
               <input id="phone" placeholder="01XXXXXXXXX" inputMode="tel" />
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+            <div className="field-grid-3">
               <div className="field"><label>Division</label><select defaultValue="Dhaka"><option>Dhaka</option><option>Chattogram</option><option>Sylhet</option><option>Khulna</option><option>Rangpur</option></select></div>
               <div className="field"><label>District</label><select defaultValue="Dhaka"><option>Dhaka</option><option>Gazipur</option><option>Chattogram</option><option>Sylhet</option></select></div>
               <div className="field"><label>Upazila / Area</label><input placeholder="e.g. Mirpur 10" /></div>

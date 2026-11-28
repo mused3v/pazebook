@@ -70,7 +70,7 @@ export default function OrderPage() {
                 If you don&apos;t act, the seller is paid automatically when this countdown ends.
               </span>
             </p>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
+            <div className="action-row" style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
               <button className="btn btn-trust" onClick={() => setState("released")}>
                 I received it — release payment to seller
               </button>

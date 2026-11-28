@@ -30,7 +30,7 @@ export default async function PageProfile({ params }: { params: Promise<{ slug: 
   return (
     <div className="wrap" style={{ paddingTop: 24 }}>
       {/* Header */}
-      <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+      <div className="page-head" style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
         <span className="page-avatar" style={{ width: 72, height: 72, fontSize: 28 }}>{page.name.charAt(0)}</span>
         <div style={{ flex: "1 1 280px" }}>
           <h1 style={{ fontSize: 26, margin: "0 0 4px" }}>{page.name}</h1>
@@ -64,7 +64,7 @@ export default async function PageProfile({ params }: { params: Promise<{ slug: 
           </div>
           <div style={{ marginTop: 10 }}>
             {components.map((row) => (
-              <div key={row.label} className="score-bar-row" style={{ gridTemplateColumns: "150px 1fr 92px" }}>
+              <div key={row.label} className="score-bar-row score-row-x">
                 <span>{row.label}</span>
                 <span className="score-bar-track"><span className={`score-bar-fill ${barClass(row.bar)}`} style={{ width: `${row.bar}%`, display: "block" }} /></span>
                 <strong style={{ textAlign: "right" }}>{row.display}</strong>

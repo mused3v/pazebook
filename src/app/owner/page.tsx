@@ -63,8 +63,20 @@ export default function OwnerDashboard() {
   const [script, setScript] = useState<string>("");
   const [orders, setOrders] = useState<any[] | null>(null);
   const [connectMsg, setConnectMsg] = useState("");
+  const [nav, setNav] = useState("home");
   const sess = useRef<Sess>({ step: "start" });
+  const chatRef = useRef<HTMLDivElement>(null);
   const page = pages.find((p) => p.id === pageId) || pages[0];
+
+  useEffect(() => {
+    const el = chatRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [msgs]);
+
+  function goNav(id: string) {
+    setNav(id);
+    document.getElementById(`owner-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   useEffect(() => {
     if (!getToken()) { router.push("/owner/login"); return; }
@@ -115,23 +127,35 @@ export default function OwnerDashboard() {
 
   if (!page) return <div className="wrap"><section className="section">Loading…</section></div>;
 
+  const NAV = [
+    { id: "home", label: "Home", icon: "⌂" },
+    { id: "pages", label: "Pages", icon: "▤" },
+    { id: "services", label: "Services", icon: "⚙" },
+    { id: "agent", label: "Agent", icon: "✦" },
+    { id: "orders", label: "Orders", icon: "☰" },
+  ];
+
   return (
-    <div className="wrap">
-      <section className="section">
+    <div className="wrap owner-shell">
+      <div className="owner-appbar" aria-hidden="true">
+        <span className="owner-appbar-title">My Page Agent</span>
+        <span className="owner-appbar-page">{page.name} · {live ? "Live" : "Demo"}</span>
+      </div>
+      <section className="section owner-section" id="owner-home">
         <h1 className="section-title" style={{ fontSize: 26 }}>My Page Agent</h1>
         <p className="section-sub">
           {live ? "Connected to the live platform API." : "Demo mode — the platform API is not reachable, so built-in demo data is shown and clearly labelled."}{" "}
           Sandbox only: nothing here posts, emails, pays or refunds.
         </p>
-        <label>
+        <label className="owner-field-label">
           My Pages{" "}
-          <select className="owner-input" style={{ maxWidth: 320 }} value={page.id} onChange={(e) => setPageId(e.target.value)}>
+          <select className="owner-input owner-select" value={page.id} onChange={(e) => setPageId(e.target.value)}>
             {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
       </section>
 
-      <section className="section">
+      <section className="section owner-section" id="owner-pages">
         <div className="owner-grid">
           <div className="owner-card">
             <h3>{page.name}</h3>
@@ -151,7 +175,7 @@ export default function OwnerDashboard() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section owner-section" id="owner-services">
         <h2 className="section-title">Services — test each one, then switch it on</h2>
         <div className="owner-grid">
           {services.map((s) => (
@@ -164,7 +188,7 @@ export default function OwnerDashboard() {
               </label>
               {s.id === "receptionist" && <p><button className="btn btn-outline btn-sm" onClick={loadScript}>Test: preview call script</button></p>}
               {s.id === "marketing" && <p><button className="btn btn-outline btn-sm" onClick={loadIdeas}>Test: preview post drafts</button></p>}
-              {s.id === "reports" && <p><button className="btn btn-outline btn-sm" onClick={loadReport}>Test: preview daily report</button></p>}
+              {s.id === "reports" && <p><button className="btn btn-outline btn-sm" onClick={() => { loadReport(); goNav("orders"); }}>Test: preview daily report</button></p>}
             </div>
           ))}
         </div>
@@ -175,20 +199,30 @@ export default function OwnerDashboard() {
             {ideas.map((i, k) => <p key={k}><strong>{i.hook}</strong><br />{i.caption}<br /><em>Status: {i.status} · Best time: {i.bestTime}</em></p>)}
           </div>
         )}
+      </section>
+
+      <section className="section owner-section" id="owner-orders">
+        <h2 className="section-title">Orders &amp; daily report</h2>
+        <p className="section-sub">A draft for your review — it is not sent anywhere until you approve it.</p>
+        {!report && <p><button className="btn btn-primary" onClick={loadReport}>Preview today&apos;s report</button></p>}
         {report && (
-          <div className="owner-card" style={{ marginTop: 12 }}>
+          <div className="owner-card">
             <h3>Daily report (draft)</h3>
             <p style={{ whiteSpace: "pre-wrap" }}>{report}</p>
-            {orders && <p>Orders from the live API this session: {orders.length}{orders.map((o) => ` · ${o.orderId}: ${money(o.total)}`).join("")}</p>}
+            {orders && (
+              orders.length === 0
+                ? <p>Orders from the live API this session: 0 — sandbox orders you confirm in the test chat below appear in a live shop, not in demo data.</p>
+                : <div>{orders.map((o, k) => <p className="order-row" key={k}><span>{o.orderId}</span><strong>{money(o.total)}</strong></p>)}</div>
+            )}
           </div>
         )}
       </section>
 
-      <section className="section" style={{ paddingBottom: 48 }}>
+      <section className="section owner-section" id="owner-agent" style={{ paddingBottom: 48 }}>
         <h2 className="section-title">Agent test chat — sandbox</h2>
         <p className="section-sub">Tap like a customer. Only delivery info is typed. This tests {page.name}&apos;s own catalogue — no other Page&apos;s data is ever mixed in.</p>
-        <div className="owner-card">
-          <div className="chat-box">
+        <div className="owner-card chat-card">
+          <div className="chat-box" ref={chatRef}>
             {msgs.length === 0 && <p className="section-sub">Tap Start to begin the demo conversation.</p>}
             {msgs.map((m, i) => (
               <div key={i} className={m.from === "bot" ? "chat-msg chat-bot" : "chat-msg chat-user"}>
@@ -203,16 +237,26 @@ export default function OwnerDashboard() {
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-            <button className="btn btn-primary" onClick={() => act({ payload: "LIST" }, "Start")}>Start</button>
-            <input className="owner-input" style={{ flex: 1, minWidth: 220 }} placeholder="Type a question, or your name, phone, address at the delivery step…" value={draft}
+          <div className="chat-composer">
+            <button className="btn btn-primary chat-start" onClick={() => act({ payload: "LIST" }, "Start")}>Start</button>
+            <input className="owner-input chat-input" placeholder="Type a question, or your name, phone, address at the delivery step…" value={draft}
+              enterKeyHint="send"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && draft.trim()) { act({ text: draft.trim() }, draft.trim()); setDraft(""); } }} />
-            <button className="btn btn-outline" onClick={() => { if (draft.trim()) { act({ text: draft.trim() }, draft.trim()); setDraft(""); } }}>Send</button>
+            <button className="btn btn-outline chat-send" onClick={() => { if (draft.trim()) { act({ text: draft.trim() }, draft.trim()); setDraft(""); } }}>Send</button>
           </div>
           <p style={{ marginTop: 10 }}><Link href="/for-pages">About the owner platform</Link></p>
         </div>
       </section>
+
+      <nav className="owner-bottomnav" aria-label="Owner dashboard">
+        {NAV.map((n) => (
+          <button key={n.id} type="button" className={nav === n.id ? "owner-nav-item active" : "owner-nav-item"} onClick={() => goNav(n.id)} aria-current={nav === n.id ? "page" : undefined}>
+            <span className="owner-nav-icon" aria-hidden="true">{n.icon}</span>
+            <span className="owner-nav-label">{n.label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

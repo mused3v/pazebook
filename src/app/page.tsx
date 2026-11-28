@@ -133,7 +133,7 @@ export default function HomePage() {
       {/* Seller CTA */}
       <section className="section" style={{ paddingBottom: 8 }}>
         <div className="wrap">
-          <div className="panel" style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
+          <div className="panel seller-cta" style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
             <div>
               <h2 className="section-title" style={{ marginBottom: 4 }}>Sell on a Facebook Page?</h2>
               <p style={{ color: "var(--ink-soft)", margin: 0, maxWidth: 620 }}>

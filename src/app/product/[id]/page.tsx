@@ -62,7 +62,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ id: 
 
           {/* Protected Payment panel */}
           {product.protectedAvailable ? (
-            <div className="panel" style={{ marginTop: 16, maxWidth: 460, borderColor: "var(--trust)" }}>
+            <div className="panel buy-panel" style={{ marginTop: 16, maxWidth: 460, borderColor: "var(--trust)" }}>
               <p style={{ margin: "0 0 6px", fontWeight: 700, color: "var(--trust)", display: "flex", gap: 8, alignItems: "center" }}>
                 <ShieldIcon size={18} /> Pazebook Protected Payment — free
               </p>
@@ -77,7 +77,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ id: 
               {product.codAvailable && <span style={{ fontSize: 14, color: "var(--ink-soft)" }}>or choose COD at checkout (not covered)</span>}
             </div>
           ) : (
-            <div className="panel" style={{ marginTop: 16, maxWidth: 460, borderColor: "var(--amber)", background: "var(--amber-bg)" }}>
+            <div className="panel buy-panel" style={{ marginTop: 16, maxWidth: 460, borderColor: "var(--amber)", background: "var(--amber-bg)" }}>
               <p style={{ margin: "0 0 6px", fontWeight: 700, color: "var(--amber)" }}>Protected Payment not available from this Page yet</p>
               <p style={{ margin: "0 0 12px", fontSize: 14.5, color: "var(--ink-soft)" }}>
                 This order would be Cash on Delivery only, which Pazebook does not cover. Consider a Verified Page

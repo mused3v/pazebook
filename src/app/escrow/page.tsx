@@ -56,7 +56,7 @@ export default function EscrowPage() {
           Paying outside Pazebook — for example to a seller&apos;s personal bKash number — removes your
           protection. If a seller asks you to do that, that is the moment to stop.
         </p>
-        <p>
+        <p className="action-row">
           <Link href="/search?payment=protected" className="btn btn-gold">
             <ShieldIcon size={15} /> Shop with Protected Payment
           </Link>{" "}
