@@ -611,3 +611,33 @@ img, svg, video { max-width: 100%; }
   .hero-search button { padding: 12px 14px; }
   .stepper-label { font-size: 10px; padding: 0 2px; }
 }
+
+/* ---------------- Page Agent onboarding ---------------- */
+.agent-progress-track { height: 8px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line-soft); margin-top: 10px; overflow: hidden; }
+.agent-progress-fill { display: block; height: 100%; background: var(--brand); border-radius: 999px; transition: width 0.35s ease; }
+.step-card { margin-top: 12px; }
+.step-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.step-badge {
+  width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  border: 1px solid var(--line); background: var(--surface-soft); color: var(--ink-soft);
+  font-weight: 700; font-size: 14px; margin-top: 1px;
+}
+.step-badge.done { background: var(--brand); border-color: var(--brand); color: #fff; }
+.cap-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.cap-row:last-child { border-bottom: none; }
+.cap-row .owner-toggle { flex: none; }
+.agent-list-title { margin: 0 0 6px; font-size: 14.5px; }
+.agent-list { margin: 0; padding-left: 18px; color: var(--ink-soft); font-size: 14.5px; }
+.agent-list li { padding: 2px 0; }
+.text-link-btn { border: none; background: none; font: inherit; color: var(--brand); font-weight: 600; cursor: pointer; padding: 0; }
+.text-link-btn:hover { text-decoration: underline; }
+a.owner-nav-item { text-decoration: none; color: var(--ink-soft); }
+a.owner-nav-item.active { color: var(--brand); }
+.owner-nav-item { position: relative; }
+.nav-new-dot {
+  position: absolute; top: 7px; right: calc(50% - 17px); width: 8px; height: 8px;
+  border-radius: 50%; background: var(--brand); border: 1.5px solid var(--surface);
+}
+.fp-benefit-row { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid var(--line-soft); font-size: 15px; }
+.fp-benefit-row:last-child { border-bottom: none; }
+.fp-benefit-row .benefit-mark { color: var(--brand); font-weight: 700; flex: none; }

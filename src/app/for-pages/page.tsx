@@ -44,6 +44,21 @@ export default function ForPages() {
       </section>
 
       <section className="section">
+        <h2 className="section-title">Your Page, now Agentic.</h2>
+        <p className="section-sub" style={{ maxWidth: 640 }}>
+          An AI agent that answers messages, takes orders, and grows your Page — trained only on your shop.
+        </p>
+        <div className="owner-card" style={{ maxWidth: 720 }}>
+          <div className="fp-benefit-row"><span className="benefit-mark" aria-hidden="true">—</span><span>Answers every message in under a minute, day and night, in your shop&apos;s voice.</span></div>
+          <div className="fp-benefit-row"><span className="benefit-mark" aria-hidden="true">—</span><span>Takes tap-first COD orders from your own catalogue and confirms each one.</span></div>
+          <div className="fp-benefit-row"><span className="benefit-mark" aria-hidden="true">—</span><span>Prepares posts, updates and a daily report — you approve the big things before anything goes out.</span></div>
+          <p style={{ margin: "14px 0 0" }}>
+            <Link className="btn btn-primary" href="/owner/agent">Meet your Page Agent</Link>
+          </p>
+        </div>
+      </section>
+
+      <section className="section">
         <h2 className="section-title">Services for your Page</h2>
         <p className="section-sub">Switch each one on or off per Page, from your dashboard.</p>
         <div className="owner-grid">

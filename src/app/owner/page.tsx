@@ -1,54 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   DEMO_PAGES, demoDashboard, fetchContentIdeas, fetchOrders, fetchPages, fetchReceptionistScript,
-  fetchReport, fetchServices, getToken, sandboxChat, toggleService,
+  fetchReport, fetchServices, getToken, toggleService,
   type PPage, type PService,
 } from "@/lib/platform";
-
-interface Msg { from: "bot" | "user"; text: string; quick?: { title: string; payload: string }[] }
-interface Sess { step: string; productId?: string; size?: string; color?: string; qty?: number; area?: string; total?: number }
+import SandboxChat from "@/components/SandboxChat";
 
 const money = (n: number) => `BDT ${Number(n).toLocaleString("en-IN")}`;
-
-/** Local demo engine — mirrors the backend tap flow so the sandbox works offline. */
-function localReply(page: PPage, s: Sess, input: { payload?: string; text?: string }): Msg[] {
-  const out: Msg[] = [];
-  const send = (text: string, quick?: { title: string; payload: string }[]) => out.push({ from: "bot", text, quick });
-  const prod = (id?: string) => page.products.find((p) => p.ID === id);
-  const split = (v?: string) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
-  const list = () => send(page.config.welcome, page.products.map((p) => ({ title: p.Name, payload: `PRODUCT_${p.ID}` })));
-  const qty = () => { s.step = "qty"; send("Koyta niben?", [1, 2, 3].map((q) => ({ title: String(q), payload: `QTY_${q}` }))); };
-  const color = (p: any) => { const cs = split(p?.Color); if (cs.length) { s.step = "color"; send("Color select korun:", cs.map((c) => ({ title: c, payload: `COLOR_${c}` }))); } else qty(); };
-  const p = input.payload;
-  if (p) {
-    if (p === "LIST") list();
-    else if (p.startsWith("PRODUCT_")) { const x = prod(p.slice(8)); if (x) { s.productId = x.ID; send(`${x.Name}\nPrice: ${money(x.Price)}${x.OldPrice ? ` (age chilo ${money(x.OldPrice)})` : ""}\nStock: ${x.Stock}`, [{ title: "Order Now", payload: `ORDER_${x.ID}` }, { title: "Other Products", payload: "LIST" }]); } }
-    else if (p.startsWith("ORDER_")) { const x = prod(p.slice(6)); if (x) { s.productId = x.ID; const ss = split(x.Size); if (ss.length <= 1) { s.size = ss[0] || "Standard"; color(x); } else { s.step = "size"; send("Size select korun:", ss.map((z) => ({ title: z, payload: `SIZE_${z}` }))); } } }
-    else if (p.startsWith("SIZE_")) { s.size = p.slice(5); color(prod(s.productId)); }
-    else if (p.startsWith("COLOR_")) { s.color = p.slice(6); qty(); }
-    else if (p.startsWith("QTY_")) { s.qty = Number(p.slice(4)); s.step = "area"; send("Delivery area select korun:", [{ title: "Dhaka Inside", payload: "AREA_inside" }, { title: "Dhaka Outside", payload: "AREA_outside" }]); }
-    else if (p.startsWith("AREA_")) { s.area = p.slice(5); const x = prod(s.productId)!; const d = s.area === "inside" ? page.config.deliveryInside : page.config.deliveryOutside; s.total = x.Price * (s.qty || 1) + d; s.step = "confirm"; send(`Order Summary:\n${x.Name} | ${s.size || ""} ${s.color || ""} x${s.qty || 1}\nPrice: ${money(x.Price * (s.qty || 1))}\nDelivery: ${money(d)}\nTotal COD: ${money(s.total)}`, [{ title: "✓ Confirm Order", payload: "CONFIRM" }, { title: "✗ Cancel", payload: "CANCEL" }]); }
-    else if (p === "CONFIRM") { s.step = "delivery"; send("Order confirm korte apnar naam, phone number ar full address ta ek message e likhun. Sudhu eitukui type korte hobe."); }
-    else if (p === "CANCEL") { Object.keys(s).forEach((k) => delete (s as any)[k]); s.step = "start"; send("Order cancel kora hoyeche. Abar dekhte chaile product tap korun."); }
-    return out;
-  }
-  const text = (input.text || "").trim();
-  if (s.step === "delivery") {
-    const phone = (text.match(/01\d{9}/) || [""])[0];
-    if (!phone) { send("Phone number ta pelam na apu/bhaiya. 01 diye shuru 11 digit number shoho naam ar address ta abar likhun."); return out; }
-    const total = s.total || 0; Object.keys(s).forEach((k) => delete (s as any)[k]); s.step = "done";
-    send(`Order confirm hoyeche!\nTotal COD: ${money(total)} — delivery man ke payment korben.\nDhonnobad!`);
-    return out;
-  }
-  if (["hi", "hello", "salam", "price", "dam"].includes(text.toLowerCase())) { list(); return out; }
-  const ex = page.examples.find((e) => text.toLowerCase().includes(e.Question.replace("?", "").split(" ")[0].toLowerCase()));
-  send(ex ? ex.Answer : "Ek minute apu/bhaiya, seller ke check kore janacchi.");
-  return out;
-}
 
 function SalesChart({ series, days }: { series: number[]; days: number }) {
   const data = series.slice(-days);
@@ -71,8 +33,6 @@ export default function OwnerDashboard() {
   const [services, setServices] = useState<PService[]>([]);
   const [live, setLive] = useState(false);
   const [pageId, setPageId] = useState("demo-fashion");
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [draft, setDraft] = useState("");
   const [report, setReport] = useState<string>("");
   const [ideas, setIdeas] = useState<any[] | null>(null);
   const [script, setScript] = useState<string>("");
@@ -81,17 +41,11 @@ export default function OwnerDashboard() {
   const [nav, setNav] = useState("home");
   const [period, setPeriod] = useState<7 | 30>(7);
   const [orderFilter, setOrderFilter] = useState("All");
-  const sess = useRef<Sess>({ step: "start" });
-  const chatRef = useRef<HTMLDivElement>(null);
   const page = pages.find((p) => p.id === pageId) || pages[0];
   const dash = useMemo(() => (page ? demoDashboard(page) : null), [page]);
 
-  useEffect(() => {
-    const el = chatRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [msgs]);
-
   function goNav(id: string) {
+    if (id === "agent") { router.push("/owner/agent"); return; }
     setNav(id);
     document.getElementById(`owner-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -105,17 +59,7 @@ export default function OwnerDashboard() {
     })();
   }, [router]);
 
-  useEffect(() => { sess.current = { step: "start" }; setMsgs([]); setReport(""); setIdeas(null); setScript(""); setApiOrders(null); setOrderFilter("All"); }, [pageId]);
-
-  async function act(input: { payload?: string; text?: string }, label?: string) {
-    if (label) setMsgs((m) => [...m, { from: "user", text: label }]);
-    const apiReplies = await sandboxChat(page.id, input);
-    if (apiReplies) {
-      setMsgs((m) => [...m, ...apiReplies.map((r) => ({ from: "bot" as const, text: r.text, quick: r.quickReplies }))]);
-    } else {
-      setMsgs((m) => [...m, ...localReply(page, sess.current, input)]);
-    }
-  }
+  useEffect(() => { setReport(""); setIdeas(null); setScript(""); setApiOrders(null); setOrderFilter("All"); }, [pageId]);
 
   async function onToggle(serviceId: string, on: boolean) {
     setPages((ps) => ps.map((p) => (p.id === page.id ? { ...p, services: { ...p.services, [serviceId]: on } } : p)));
@@ -152,8 +96,8 @@ export default function OwnerDashboard() {
   const NAV = [
     { id: "home", label: "Home", icon: "⌂" },
     { id: "pages", label: "Pages", icon: "▤" },
-    { id: "services", label: "Services", icon: "⚙" },
     { id: "agent", label: "Agent", icon: "✦" },
+    { id: "services", label: "Services", icon: "⚙" },
     { id: "orders", label: "Orders", icon: "☰" },
   ];
   const periodTotal = dash.series30.slice(-period).reduce((a, b) => a + b, 0);
@@ -176,6 +120,9 @@ export default function OwnerDashboard() {
               {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
+          <Link className="btn btn-outline btn-sm" href="/owner/agent" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            Page Agent <span className="pill pill-shipped">New</span>
+          </Link>
         </div>
 
         <div className="stat-grid" style={{ marginTop: 18 }}>
@@ -355,29 +302,7 @@ export default function OwnerDashboard() {
         <h2 className="section-title">Agent test chat</h2>
         <p className="section-sub">Tap like a customer — only delivery info is typed. Tests {page.name}&apos;s own catalogue only.</p>
         <div className="owner-card chat-card">
-          <div className="chat-box" ref={chatRef}>
-            {msgs.length === 0 && <p className="section-sub">Tap Start to begin the conversation.</p>}
-            {msgs.map((m, i) => (
-              <div key={i} className={m.from === "bot" ? "chat-msg chat-bot" : "chat-msg chat-user"}>
-                <span style={{ whiteSpace: "pre-wrap" }}>{m.text}</span>
-                {m.quick && (
-                  <span className="chat-quick">
-                    {m.quick.map((q) => (
-                      <button key={q.payload} className="btn btn-outline btn-sm" onClick={() => act({ payload: q.payload }, q.title)}>{q.title}</button>
-                    ))}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="chat-composer">
-            <button className="btn btn-primary chat-start" onClick={() => act({ payload: "LIST" }, "Start")}>Start</button>
-            <input className="owner-input chat-input" placeholder="Type a question, or your name, phone, address at the delivery step…" value={draft}
-              enterKeyHint="send"
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && draft.trim()) { act({ text: draft.trim() }, draft.trim()); setDraft(""); } }} />
-            <button className="btn btn-outline chat-send" onClick={() => { if (draft.trim()) { act({ text: draft.trim() }, draft.trim()); setDraft(""); } }}>Send</button>
-          </div>
+          <SandboxChat page={page} />
           <p style={{ marginTop: 10 }}><Link href="/for-pages">About the owner platform</Link></p>
         </div>
         <p className="dash-foot">{live ? "Connected to the live platform API." : "Demo data — connect your Page to see live numbers."}</p>
@@ -388,6 +313,7 @@ export default function OwnerDashboard() {
           <button key={n.id} type="button" className={nav === n.id ? "owner-nav-item active" : "owner-nav-item"} onClick={() => goNav(n.id)} aria-current={nav === n.id ? "page" : undefined}>
             <span className="owner-nav-icon" aria-hidden="true">{n.icon}</span>
             <span className="owner-nav-label">{n.label}</span>
+            {n.id === "agent" && <span className="nav-new-dot" aria-label="New" />}
           </button>
         ))}
       </nav>

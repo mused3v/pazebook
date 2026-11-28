@@ -50,6 +50,10 @@ export default async function PageProfile({ params }: { params: Promise<{ slug: 
         </a>
       </div>
 
+      <p style={{ margin: "12px 0 0", fontSize: 14 }}>
+        <Link href="/owner/agent">Is this your Page? Turn on your Page Agent →</Link>
+      </p>
+
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginTop: 24 }} className="trust-grid">
         {/* Trust Score breakdown */}
         <section className="panel" aria-label="Trust Score breakdown">
