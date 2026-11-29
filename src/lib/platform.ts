@@ -22,7 +22,7 @@ export interface PPage {
     replyLength?: "short" | "balanced" | "detailed"; emojiUse?: boolean; upsell?: boolean;
     afterHoursMode?: "agent" | "collect" | "notice"; afterHoursMessage?: string;
     followUpMessage?: string; followUpMax?: number; fallbackMode?: "knowledge-only" | "best-effort"; reportTime?: string };
-  examples: { Question: string; Answer: string }[];
+  examples: { Question: string; Answer: string; Topic?: string }[];
   products: PProduct[]; services: Record<string, boolean>;
 }
 export interface PService { id: string; name: string; blurb: string }

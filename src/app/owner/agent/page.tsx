@@ -190,7 +190,7 @@ export default function PageAgentSetup() {
   // Teach-step local copies of the catalogue and Q&A examples — edited
   // here, saved to the backend with the rest of the teach settings.
   const [products, setProducts] = useState<PProduct[]>([]);
-  const [examples, setExamples] = useState<{ Question: string; Answer: string }[]>([]);
+  const [examples, setExamples] = useState<TaughtAnswer[]>([]);
   const [newProd, setNewProd] = useState({ Name: "", Price: "", Stock: "10" });
   const [newEx, setNewEx] = useState({ Question: "", Answer: "" });
   // Teach step: one lesson open at a time; test step: starter-question sends.
@@ -283,6 +283,7 @@ export default function PageAgentSetup() {
     setPages((ps) => ps.map((p) => (p.id === page.id ? { ...p, config: { ...p.config, ...patch } } : p)));
   }
   function mark(key: StepKey) { setDone((d) => ({ ...d, [key]: true })); }
+  const applyExamples = (next: TaughtAnswer[]) => { setExamples(next); setTeachSaved(false); };
 
   async function saveTeach() {
     setSaving(true);
@@ -592,6 +593,7 @@ export default function PageAgentSetup() {
                         <input className="owner-input" value={page.config.welcome} onChange={(e) => { updateConfig({ welcome: e.target.value }); setTeachSaved(false); }} placeholder="e.g. Assalamu Alaikum! Welcome to my shop — tap a product to order." />
                       </label>
                       <p className="prod-hint">Write it the way you greet a customer at your shop door. Your products appear under it as tap buttons — no typing needed.</p>
+                      <SituationTeach topic="hello" hint="Customers greet in many ways — teach the reply for each way, once." examples={examples} onChange={applyExamples} suggestions={SITUATION_TEMPLATES.hello} />
                     </div>
                     <PhonePreview pageName={page.name}>
                       <div className="pv-bubble">{page.config.welcome || "Your welcome message appears here…"}</div>
@@ -636,6 +638,7 @@ export default function PageAgentSetup() {
                           }}>+ Add</button>
                       </div>
                       <p className="prod-hint">Name, price and stock are what your Agent quotes and checks. Sizes and colours are asked at order time.</p>
+                      <SituationTeach topic="products" hint="Questions about your products that come again and again." examples={examples} onChange={applyExamples} suggestions={SITUATION_TEMPLATES.products} />
                     </div>
                     <PhonePreview pageName={page.name}>
                       {products[0] ? (
@@ -686,6 +689,7 @@ export default function PageAgentSetup() {
                         <input className="owner-input" type="number" min={0} value={page.config.advanceOutside ?? 0} onChange={(e) => { updateConfig({ advanceOutside: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
                       </label>
                       <p className="prod-hint">These numbers go into every order total your Agent shows. Change them here and every new order uses the new numbers.</p>
+                      <SituationTeach topic="delivery" hint="Delivery situations your customers bring up." examples={examples} onChange={applyExamples} suggestions={SITUATION_TEMPLATES.delivery} />
                     </div>
                     <PhonePreview pageName={page.name}>
                       {products[0] ? (
@@ -741,10 +745,29 @@ export default function PageAgentSetup() {
                         <input className="owner-input" value={page.config.returnPolicy || ""} placeholder="e.g. Damaged item? Send a photo within 2 days — we replace it free." onChange={(e) => { updateConfig({ returnPolicy: e.target.value }); setTeachSaved(false); }} />
                       </label>
                       <p className="prod-hint">Your Agent never goes past these limits — not even if a customer insists.</p>
+                      <SituationTeach topic="offers" hint="Price situations — teach the answer that holds your rules." examples={examples} onChange={applyExamples} suggestions={SITUATION_TEMPLATES.offers} />
                     </div>
                     <PhonePreview pageName={page.name}>
                       <div className="pv-bubble user">Discount hobe?</div>
                       <div className="pv-bubble">{page.config.discountAllowed ? `Apnar jonno sorbosheesh ${page.config.maxDiscountPct || 0}% discount dite parbo — eta amar last offer.` : "Dukkhito apu/bhaiya, ei product e discount nei — dam fixed."}</div>
+                    </PhonePreview>
+                  </div>
+                )}
+              </div>
+
+              {/* Lesson — When customers try tricks */}
+              <div className="teach-lesson">
+                {lessonHead("tricks", "When customers try tricks", examples.filter((e) => (e.Topic || "general") === "tricks").length ? `${examples.filter((e) => (e.Topic || "general") === "tricks").length} safe answers taught` : "Fake payment, free delivery, pressure — be ready")}
+                {openLesson === "tricks" && (
+                  <div className="teach-body">
+                    <div>
+                      <p style={{ marginTop: 0 }}>Customers have many ways to trick an agent — a fake “I paid” message, pressure for free delivery, “send first, pay later”. Teach the safe answer for each trick once, and your Agent uses it every time, word for word.</p>
+                      <SituationTeach topic="tricks" hint="Tap a ready lesson, make it your words, add it. Add your own tricks too." examples={examples} onChange={applyExamples} suggestions={SITUATION_TEMPLATES.tricks} />
+                    </div>
+                    <PhonePreview pageName={page.name}>
+                      <span className="pv-label">The agent, facing a trick:</span>
+                      <div className="pv-bubble user">Ami bKash e taka pathiyechi</div>
+                      <div className="pv-bubble">Dhonnobad! Apnar bKash number er last 4 digit ar transaction ID ta din — check kore order confirm kore dicchi. ID chara amra payment confirm korte pari na.</div>
                     </PhonePreview>
                   </div>
                 )}
@@ -760,7 +783,7 @@ export default function PageAgentSetup() {
                       {examples.map((x, i) => (
                         <div className="ex-row" key={i}>
                           <div className="dash-row-main">
-                            <div className="dash-row-title" style={{ fontWeight: 500 }}>{x.Question}</div>
+                            <div className="dash-row-title" style={{ fontWeight: 500 }}>{x.Question}<span className="sit-topic">{TOPIC_LABELS[x.Topic || "general"]}</span></div>
                             <div className="dash-row-sub">{x.Answer}</div>
                           </div>
                           <button type="button" className="prod-del" aria-label="Remove answer"
@@ -823,6 +846,7 @@ export default function PageAgentSetup() {
                         <input type="checkbox" checked={page.config.emojiUse !== false} onChange={(e) => { updateConfig({ emojiUse: e.target.checked }); setTeachSaved(false); }} aria-label="Use emoji in celebrations" />
                         A little emoji when an order is confirmed 🎉
                       </label>
+                      <SituationTeach topic="voice" hint="Questions about the agent itself, answered in your voice." examples={examples} onChange={applyExamples} suggestions={SITUATION_TEMPLATES.voice} />
                     </div>
                     <PhonePreview pageName={page.name}>
                       <span className="pv-label">An example in this voice:</span>
