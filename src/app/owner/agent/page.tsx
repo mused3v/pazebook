@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  AGENT_UNANSWERED, createPage, demoDashboard, connectPage, fetchPage, fetchPages, getToken, patchPageConfig, type PPage,
+  AGENT_UNANSWERED, createPage, demoDashboard, connectPage, fetchPage, fetchPages, getToken, patchPageConfig, type PPage, type PProduct,
 } from "@/lib/platform";
 import SandboxChat from "@/components/SandboxChat";
 import OwnerTabs from "@/components/OwnerTabs";
+import OwnerNavIcon from "@/components/OwnerNavIcon";
 
 const money = (n: number) => `BDT ${Number(n).toLocaleString("en-IN")}`;
 
@@ -80,13 +81,30 @@ export default function PageAgentSetup() {
   const [addForm, setAddForm] = useState({ pageName: "", pageUrl: "", category: "Fashion" });
   const [addMsg, setAddMsg] = useState("");
   const [adding, setAdding] = useState(false);
+  // Teach-step local copies of the catalogue and Q&A examples — edited
+  // here, saved to the backend with the rest of the teach settings.
+  const [products, setProducts] = useState<PProduct[]>([]);
+  const [examples, setExamples] = useState<{ Question: string; Answer: string }[]>([]);
+  const [newProd, setNewProd] = useState({ Name: "", Price: "", Stock: "10" });
+  const [newEx, setNewEx] = useState({ Question: "", Answer: "" });
 
   const page = pages.find((p) => p.id === pageId) || pages[0];
   const dash = useMemo(() => (page ? demoDashboard(page) : null), [page]);
 
+  // Switching Page re-loads that Page's catalogue and examples into the
+  // teach editors (keyed on the Page id only, so saving never wipes edits).
+  const currentPageId = page?.id;
+  useEffect(() => {
+    if (!currentPageId) return;
+    const src = pages.find((p) => p.id === currentPageId);
+    if (src) { setProducts(src.products); setExamples(src.examples); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPageId]);
+
   /** Apply one page's backend config as the page state (survives reload when live). */
   function applyLivePage(p: PPage) {
     setPages((ps) => { const known = ps.some((x) => x.id === p.id); return known ? ps.map((x) => (x.id === p.id ? p : x)) : [...ps, p]; });
+    setProducts(p.products); setExamples(p.examples);
     setBkashRule(p.config.bkashRule || "");
     if (p.config.agentCapabilities) setCaps(p.config.agentCapabilities);
     if (p.config.agentStatus) setStatus(p.config.agentStatus);
@@ -137,7 +155,12 @@ export default function PageAgentSetup() {
 
   async function saveTeach() {
     setSaving(true);
-    const patch = { deliveryInside: page.config.deliveryInside, deliveryOutside: page.config.deliveryOutside, bkashRule, tone: page.config.tone };
+    const cleanProducts = products.filter((x) => x.Name.trim() && x.Price > 0);
+    const cleanExamples = examples.filter((x) => x.Question.trim() && x.Answer.trim());
+    const patch = {
+      welcome: page.config.welcome, deliveryInside: page.config.deliveryInside, deliveryOutside: page.config.deliveryOutside,
+      bkashRule, tone: page.config.tone, products: cleanProducts, examples: cleanExamples,
+    };
     const r = await patchPageConfig(page.id, patch);
     setSaving(false);
     if (r?.live) { applyLivePage(r.page); setTeachMsg("Saved to your Page — it survives a reload. Try it in Step 4 — delivery totals and tone use these settings."); }
@@ -191,11 +214,11 @@ export default function PageAgentSetup() {
   }
 
   const NAV = [
-    { id: "home", label: "Home", icon: "⌂", href: "/owner" },
-    { id: "pages", label: "Pages", icon: "▤", href: "/owner" },
-    { id: "agent", label: "Agent", icon: "✦", href: "/owner/agent" },
-    { id: "services", label: "Services", icon: "⚙", href: "/owner" },
-    { id: "orders", label: "Orders", icon: "☰", href: "/owner" },
+    { id: "home", label: "Home", href: "/owner" },
+    { id: "pages", label: "Pages", href: "/owner" },
+    { id: "agent", label: "Agent", href: "/owner/agent" },
+    { id: "services", label: "Services", href: "/owner" },
+    { id: "orders", label: "Orders", href: "/owner" },
   ];
 
   const stepHead = (n: number, key: StepKey, title: string, sub: string) => (
@@ -374,11 +397,68 @@ export default function PageAgentSetup() {
             {/* Step 2 — Teach */}
             <div className="owner-card step-card">
               {stepHead(2, "teach", "Teach your Agent", "Your catalogue, your delivery rules, your voice. It learns only from your shop.")}
-              <p>
-                Catalogue: <strong>{page.products.length} products loaded</strong> from {page.name} —{" "}
-                {page.products.map((p) => `${p.Name} (${money(p.Price)})`).join(" · ")}.
-              </p>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <label className="owner-field-label" style={{ display: "block" }}>
+                Welcome message — the first thing a customer sees
+                <input className="owner-input" value={page.config.welcome} onChange={(e) => { updateConfig({ welcome: e.target.value }); setTeachSaved(false); }} placeholder="e.g. Welcome to my shop! Tap a product to order." />
+              </label>
+
+              <h4 className="agent-list-title" style={{ marginTop: 16 }}>Your catalogue — {products.length} product{products.length === 1 ? "" : "s"}</h4>
+              {products.length === 0 && (
+                <p style={{ marginTop: 4 }}>No products yet. Add your first product below — your Agent can only sell what is listed here, and it never invents a price.</p>
+              )}
+              {products.map((p, i) => (
+                <div className="prod-row" key={p.ID || i}>
+                  <input className="owner-input" value={p.Name} aria-label="Product name" placeholder="Product name"
+                    onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Name: e.target.value } : x))); setTeachSaved(false); }} />
+                  <input className="owner-input prod-num" type="number" min={0} value={p.Price || ""} aria-label="Price in BDT" placeholder="Price"
+                    onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Price: Number(e.target.value) || 0 } : x))); setTeachSaved(false); }} />
+                  <input className="owner-input prod-num" type="number" min={0} value={p.Stock ?? ""} aria-label="Stock" placeholder="Stock"
+                    onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Stock: Number(e.target.value) || 0 } : x))); setTeachSaved(false); }} />
+                  <button type="button" className="prod-del" aria-label={`Remove ${p.Name || "product"}`}
+                    onClick={() => { setProducts((ps) => ps.filter((_, j) => j !== i)); setTeachSaved(false); }}>Remove</button>
+                </div>
+              ))}
+              <div className="prod-row prod-add">
+                <input className="owner-input" value={newProd.Name} placeholder="New product name" aria-label="New product name"
+                  onChange={(e) => setNewProd({ ...newProd, Name: e.target.value })} />
+                <input className="owner-input prod-num" type="number" min={0} value={newProd.Price} placeholder="Price (BDT)" aria-label="New product price"
+                  onChange={(e) => setNewProd({ ...newProd, Price: e.target.value })} />
+                <input className="owner-input prod-num" type="number" min={0} value={newProd.Stock} placeholder="Stock" aria-label="New product stock"
+                  onChange={(e) => setNewProd({ ...newProd, Stock: e.target.value })} />
+                <button type="button" className="btn btn-outline btn-sm" disabled={!newProd.Name.trim() || !(Number(newProd.Price) > 0)}
+                  onClick={() => {
+                    setProducts((ps) => [...ps, { ID: `P-${Date.now().toString(36).toUpperCase()}`, Name: newProd.Name.trim(), Price: Number(newProd.Price), Size: "Standard", Color: "", Stock: Number(newProd.Stock) || 0 }]);
+                    setNewProd({ Name: "", Price: "", Stock: "10" }); setTeachSaved(false);
+                  }}>+ Add</button>
+              </div>
+              <p className="prod-hint">Name, price and stock are what your Agent quotes and checks. Sizes and colours are asked at order time. Everything saves with the button below.</p>
+
+              <h4 className="agent-list-title" style={{ marginTop: 16 }}>Answers you taught it</h4>
+              {examples.length === 0 && <p style={{ marginTop: 4 }}>No saved answers yet. When customers ask the same thing often, save your answer once — the Agent reuses it word for word.</p>}
+              {examples.map((x, i) => (
+                <div className="ex-row" key={i}>
+                  <div className="dash-row-main">
+                    <div className="dash-row-title" style={{ fontWeight: 500 }}>{x.Question}</div>
+                    <div className="dash-row-sub">{x.Answer}</div>
+                  </div>
+                  <button type="button" className="prod-del" aria-label="Remove answer"
+                    onClick={() => { setExamples((es) => es.filter((_, j) => j !== i)); setTeachSaved(false); }}>Remove</button>
+                </div>
+              ))}
+              <div style={{ display: "grid", gap: 8 }}>
+                <input className="owner-input" value={newEx.Question} placeholder="Customer asks… e.g. Do you deliver to Chattogram?" aria-label="Example question"
+                  onChange={(e) => setNewEx({ ...newEx, Question: e.target.value })} />
+                <input className="owner-input" value={newEx.Answer} placeholder="Your Agent answers… e.g. Yes, in 2–3 days, BDT 120." aria-label="Example answer"
+                  onChange={(e) => setNewEx({ ...newEx, Answer: e.target.value })} />
+                <p style={{ margin: 0 }}>
+                  <button type="button" className="btn btn-outline btn-sm" disabled={!newEx.Question.trim() || !newEx.Answer.trim()}
+                    onClick={() => { setExamples((es) => [...es, { Question: newEx.Question.trim(), Answer: newEx.Answer.trim() }]); setNewEx({ Question: "", Answer: "" }); setTeachSaved(false); }}>
+                    + Add answer
+                  </button>
+                </p>
+              </div>
+
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
                 <label className="owner-field-label" style={{ flex: "1 1 180px" }}>
                   Delivery — Dhaka inside (BDT)
                   <input className="owner-input" type="number" min={0} value={page.config.deliveryInside} onChange={(e) => { updateConfig({ deliveryInside: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
@@ -395,8 +475,9 @@ export default function PageAgentSetup() {
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
                 <span style={{ fontWeight: 600 }}>Tone</span>
                 <span className="seg" role="tablist" aria-label="Agent tone">
-                  <button className={page.config.tone !== "formal" ? "active" : ""} onClick={() => { updateConfig({ tone: "friendly" }); setTeachSaved(false); }}>Friendly</button>
+                  <button className={page.config.tone === "friendly" ? "active" : ""} onClick={() => { updateConfig({ tone: "friendly" }); setTeachSaved(false); }}>Friendly</button>
                   <button className={page.config.tone === "formal" ? "active" : ""} onClick={() => { updateConfig({ tone: "formal" }); setTeachSaved(false); }}>Formal</button>
+                  <button className={page.config.tone === "short" ? "active" : ""} onClick={() => { updateConfig({ tone: "short" }); setTeachSaved(false); }}>Short &amp; direct</button>
                 </span>
               </div>
               <p style={{ marginTop: 14, marginBottom: 0 }}>
@@ -470,7 +551,7 @@ export default function PageAgentSetup() {
       <nav className="owner-bottomnav" aria-label="Owner">
         {NAV.map((n) => (
           <Link key={n.id} href={n.href} className={n.id === "agent" ? "owner-nav-item active" : "owner-nav-item"} aria-current={n.id === "agent" ? "page" : undefined}>
-            <span className="owner-nav-icon" aria-hidden="true">{n.icon}</span>
+            <span className="owner-nav-icon" aria-hidden="true"><OwnerNavIcon id={n.id} /></span>
             <span className="owner-nav-label">{n.label}</span>
             {n.id === "agent" && <span className="nav-new-dot" aria-label="New" />}
           </Link>

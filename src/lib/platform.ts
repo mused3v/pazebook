@@ -172,6 +172,12 @@ export function logout() {
   } catch {}
 }
 
+export async function changePassword(currentPassword: string, newPassword: string): Promise<{ ok: boolean; error?: string }> {
+  const j = await api("/auth/change-password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) });
+  if (j?.ok) return { ok: true };
+  return { ok: false, error: j?.error || "Could not change the password — is the backend reachable?" };
+}
+
 type AuthResult =
   | { kind: "ok"; data: any }
   | { kind: "http"; status: number; error?: string; fieldErrors?: Record<string, string> }

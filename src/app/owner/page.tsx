@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  demoDashboard, fetchContentIdeas, fetchOrders, fetchPages, fetchReceptionistScript,
+  changePassword, demoDashboard, fetchContentIdeas, fetchOrders, fetchPages, fetchReceptionistScript,
   fetchReport, fetchServices, getToken, logout, patchPageConfig, toggleService,
   type PPage, type PService,
 } from "@/lib/platform";
 import SandboxChat from "@/components/SandboxChat";
 import OwnerTabs, { type OwnerTabId } from "@/components/OwnerTabs";
+import OwnerNavIcon from "@/components/OwnerNavIcon";
+import PasswordInput from "@/components/PasswordInput";
 
 const money = (n: number) => `BDT ${Number(n).toLocaleString("en-IN")}`;
 
@@ -42,6 +44,13 @@ export default function OwnerDashboard() {
   const [connectMsg, setConnectMsg] = useState("");
   const [settingsMsg, setSettingsMsg] = useState("");
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [pwForm, setPwForm] = useState({ current: "", next: "" });
+  const [pwMsg, setPwMsg] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [me, setMe] = useState<{ email?: string; name?: string } | null>(null);
+  useEffect(() => {
+    try { const u = JSON.parse(localStorage.getItem("pz_user") || "null"); if (u) setMe(u); } catch {}
+  }, []);
   const [nav, setNav] = useState("home");
   const [period, setPeriod] = useState<7 | 30>(7);
   const [orderFilter, setOrderFilter] = useState("All");
@@ -113,6 +122,15 @@ export default function OwnerDashboard() {
     else setSettingsMsg("Saved on this device only — the backend is offline, so it will not survive a reload.");
   }
 
+  async function submitPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwBusy(true); setPwMsg("");
+    const r = await changePassword(pwForm.current, pwForm.next);
+    setPwBusy(false);
+    if (r.ok) { setPwForm({ current: "", next: "" }); setPwMsg("Password changed. Use the new one next time you sign in."); }
+    else setPwMsg(r.error || "Could not change the password.");
+  }
+
   async function loadReport() {
     const r = await fetchReport(page.id);
     if (r?.report) setReport(r.report);
@@ -155,11 +173,11 @@ export default function OwnerDashboard() {
   if (!page || !dash) return <div className="wrap"><section className="section">Loading…</section></div>;
 
   const NAV = [
-    { id: "home", label: "Home", icon: "⌂" },
-    { id: "pages", label: "Pages", icon: "▤" },
-    { id: "agent", label: "Agent", icon: "✦" },
-    { id: "services", label: "Services", icon: "⚙" },
-    { id: "orders", label: "Orders", icon: "☰" },
+    { id: "home", label: "Home" },
+    { id: "pages", label: "Pages" },
+    { id: "agent", label: "Agent" },
+    { id: "services", label: "Services" },
+    { id: "orders", label: "Orders" },
   ];
   const periodTotal = dash.series30.slice(-period).reduce((a, b) => a + b, 0);
   const lowStock = page.products.filter((x) => x.Stock < 6);
@@ -476,6 +494,22 @@ export default function OwnerDashboard() {
             </p>
             <p style={{ fontSize: 13.5, marginBottom: 0 }}>Changes apply to the test chat below instantly — try Start after editing the welcome message.</p>
           </div>
+          <form className="owner-card" onSubmit={submitPassword}>
+            <h3>Your account</h3>
+            <p style={{ marginTop: 0 }}>Signed in as <strong>{me?.email || "—"}</strong>. Change your password here — it applies to every device.</p>
+            <label className="owner-field-label">
+              Current password
+              <PasswordInput autoComplete="current-password" value={pwForm.current} onChange={(v) => setPwForm({ ...pwForm, current: v })} required />
+            </label>
+            <label className="owner-field-label" style={{ marginTop: 10, display: "block" }}>
+              New password (at least 6 characters)
+              <PasswordInput autoComplete="new-password" value={pwForm.next} onChange={(v) => setPwForm({ ...pwForm, next: v })} required />
+            </label>
+            <p style={{ fontSize: 13.5, marginBottom: 0 }}>
+              <button className="btn btn-primary btn-sm" type="submit" disabled={pwBusy || pwForm.next.length < 6}>{pwBusy ? "Changing…" : "Change password"}</button>
+              {pwMsg && <span style={{ marginLeft: 10 }}>{pwMsg}</span>}
+            </p>
+          </form>
         </div>
       </section>
 
@@ -556,7 +590,7 @@ export default function OwnerDashboard() {
       <nav className="owner-bottomnav" aria-label="Owner dashboard">
         {NAV.map((n) => (
           <button key={n.id} type="button" className={nav === n.id ? "owner-nav-item active" : "owner-nav-item"} onClick={() => goNav(n.id)} aria-current={nav === n.id ? "page" : undefined}>
-            <span className="owner-nav-icon" aria-hidden="true">{n.icon}</span>
+            <span className="owner-nav-icon" aria-hidden="true"><OwnerNavIcon id={n.id} /></span>
             <span className="owner-nav-label">{n.label}</span>
             {n.id === "agent" && <span className="nav-new-dot" aria-label="New" />}
           </button>

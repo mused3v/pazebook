@@ -677,6 +677,28 @@ a.owner-nav-item.active { color: var(--brand); }
   border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700;
   display: grid; place-items: center; border: 2px solid var(--surface); font-variant-numeric: tabular-nums;
 }
+/* Teach step — product manager + taught answers */
+.prod-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.prod-row .owner-input { margin-top: 0; }
+.prod-row > .owner-input:first-child { flex: 1 1 auto; min-width: 0; }
+.prod-num { flex: 0 0 96px; width: 96px; }
+.prod-del {
+  flex: none; background: none; border: 0; cursor: pointer; padding: 8px 6px;
+  color: #b3261e; font-size: 13.5px; font-weight: 600;
+}
+.prod-del:hover { text-decoration: underline; }
+.prod-add { padding-top: 10px; border-top: 1px dashed var(--line); margin-top: 12px; }
+.prod-hint { font-size: 13px; color: var(--ink-faint); margin: 8px 0 0; }
+.ex-row {
+  display: flex; gap: 10px; align-items: flex-start; padding: 9px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.ex-row:last-of-type { border-bottom: none; }
+@media (max-width: 560px) {
+  .prod-row { flex-wrap: wrap; }
+  .prod-num { flex: 1 1 40%; width: auto; }
+}
+
 /* Password field with show/hide eye toggle */
 .pw-wrap { position: relative; display: block; }
 .pw-input { width: 100%; padding-right: 48px !important; }
