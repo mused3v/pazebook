@@ -47,7 +47,7 @@ export default function OwnerTabs({
             role="tab"
             aria-selected={active === t.id}
             className={active === t.id ? "owner-tab active" : "owner-tab"}
-            href={t.id === "agent" ? "/owner/agent" : `/owner#${t.id}`}
+            href={t.id === "agent" || t.id === "pages" ? "/owner/agent" : t.id === "services" ? "/owner/settings" : `/owner#${t.id}`}
           >
             {t.label}
             {t.id === "agent" && <span className="tab-new-dot" aria-hidden="true" />}

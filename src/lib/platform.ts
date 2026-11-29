@@ -13,8 +13,15 @@ export interface PPage {
   id: string; name: string; description: string; enabled: boolean;
   connectState: string;
   status?: "pending" | "active" | "rejected";
+  verified?: boolean; verifyCode?: string;
   sample?: boolean; ownerId?: string; pageUrl?: string; category?: string;
-  config: { welcome: string; tone: string; language: string; deliveryInside: number; deliveryOutside: number; hours: string; discountAllowed: boolean; bkashRule?: string; bkashNumber?: string; maxDiscountPct?: number; handoverPhone?: string; followUpHours?: number; stopWords?: string[]; agentStatus?: "off" | "active" | "paused"; agentCapabilities?: Record<string, boolean> };
+  config: { welcome: string; tone: string; language: string; deliveryInside: number; deliveryOutside: number; hours: string; discountAllowed: boolean; bkashRule?: string; bkashNumber?: string; maxDiscountPct?: number; handoverPhone?: string; followUpHours?: number; stopWords?: string[]; agentStatus?: "off" | "active" | "paused"; agentCapabilities?: Record<string, boolean>;
+    /* Config v2 (2026-11-29) — mirrors the backend PageConfig. */
+    freeDeliveryAbove?: number; minOrder?: number; deliveryEtaInside?: string; deliveryEtaOutside?: string;
+    advanceOutside?: number; returnPolicy?: string; negotiationStyle?: "fixed" | "flexible";
+    replyLength?: "short" | "balanced" | "detailed"; emojiUse?: boolean; upsell?: boolean;
+    afterHoursMode?: "agent" | "collect" | "notice"; afterHoursMessage?: string;
+    followUpMessage?: string; followUpMax?: number; fallbackMode?: "knowledge-only" | "best-effort"; reportTime?: string };
   examples: { Question: string; Answer: string }[];
   products: PProduct[]; services: Record<string, boolean>;
 }
@@ -32,8 +39,15 @@ export const DEMO_SERVICES: PService[] = [
 const cfg = (welcome: string) => ({
   welcome, tone: "friendly", language: "bangla-banglish",
   deliveryInside: 60, deliveryOutside: 120, hours: "10am-10pm", discountAllowed: false,
-  bkashRule: "", agentStatus: "off" as const,
+  bkashRule: "", agentStatus: "active" as const, /* sample shops are shown working */
+  stopWords: ["lagbe na", "stop", "pore"],
   agentCapabilities: { answer: true, orders: false, cod: false, delivery: false, posts: false, report: false },
+  /* Config v2 defaults — the sample shops show the new powers in the demo. */
+  freeDeliveryAbove: 2000, minOrder: 0, deliveryEtaInside: "24 hours", deliveryEtaOutside: "2-3 days",
+  advanceOutside: 200, returnPolicy: "7 diner moddhe return hobe — product unused thakte hobe, receipt lagbe.",
+  negotiationStyle: "fixed" as const, replyLength: "balanced" as const, emojiUse: true, upsell: true,
+  afterHoursMode: "agent" as const, afterHoursMessage: "", followUpMessage: "", followUpMax: 2,
+  fallbackMode: "knowledge-only" as const, reportTime: "21:00",
 });
 const svc = { "sales-chat": true, receptionist: false, marketing: true, delivery: false, reports: true, "mail-assistant": false };
 
@@ -103,8 +117,11 @@ export function demoDashboard(page: PPage): PDash {
   const orders: PDashOrder[] = statuses.map((status, i) => {
     const p = page.products[i % page.products.length];
     const qty = (i % 2) + 1;
-    const delivery = i % 3 === 2 ? page.config.deliveryOutside : page.config.deliveryInside;
-    return { id: `SH-${1043 - i}`, customer: customers[i], product: p.Name, qty, total: p.Price * qty + delivery, status, time: times[i] };
+    /* Sample totals obey the Page's own free-delivery rule, like the engine. */
+    const sub = p.Price * qty;
+    const free = (page.config.freeDeliveryAbove || 0) > 0 && sub >= (page.config.freeDeliveryAbove || 0);
+    const delivery = free ? 0 : (i % 3 === 2 ? page.config.deliveryOutside : page.config.deliveryInside);
+    return { id: `SH-${1043 - i}`, customer: customers[i], product: p.Name, qty, total: sub + delivery, status, time: times[i] };
   });
   const p0 = page.products[0];
   const activity = [
@@ -328,6 +345,7 @@ export interface AdminOverview {
 export interface AdminPageRow {
   id: string; name: string; status: string; sample: boolean; connectState: string; agentStatus: string;
   ownerId: string; ownerName: string; ownerEmail: string; category: string; pageUrl: string;
+  verified?: boolean; verifyCode?: string;
   ordersToday: number; revenueToday: number; messagesAnswered: number; products: number;
 }
 export interface AdminApplication {
@@ -380,9 +398,25 @@ export async function fetchAdminApplications(): Promise<{ applications: AdminApp
   if (j?.applications) return { applications: j.applications as AdminApplication[], live: true };
   return { applications: [], live: false };
 }
-export async function decideApplication(id: string, decision: "approve" | "reject"): Promise<boolean> {
-  const j = await api(`/admin/applications/${encodeURIComponent(id)}/${decision}`, { method: "POST", body: "{}" });
-  return Boolean(j?.application);
+export async function decideApplication(id: string, decision: "approve" | "reject"): Promise<{ ok: boolean; error?: string }> {
+  /* Raw fetch: the admin must see WHY a decision failed (e.g. the
+     ownership gate), which the null-on-error api() helper would hide. */
+  try {
+    const token = getToken();
+    const r = await fetch(`${API_BASE}/admin/applications/${encodeURIComponent(id)}/${decision}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: "{}",
+    });
+    const j = await r.json().catch(() => null);
+    if (r.ok && j?.application) return { ok: true };
+    return { ok: false, error: j?.error || "Could not save — the backend is unreachable." };
+  } catch { return { ok: false, error: "Could not save — the backend is unreachable." }; }
+}
+/** Admin confirms the ownership code was found in the Page's About. */
+export async function verifyPageAdmin(pageId: string): Promise<boolean> {
+  const j = await api(`/admin/pages/${encodeURIComponent(pageId)}/verify`, { method: "POST", body: "{}" });
+  return Boolean(j?.page?.verified);
 }
 export async function toggleService(pageId: string, serviceId: string, on: boolean) {
   await api(`/pages/${pageId}/services/toggle`, { method: "POST", body: JSON.stringify({ serviceId, on }) });

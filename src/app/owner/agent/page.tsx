@@ -257,6 +257,14 @@ export default function PageAgentSetup() {
             Your setup works in test mode meanwhile — we review every application personally, and your Page goes active once approved.
           </div>
         )}
+        {page.status !== "rejected" && page.verified === false && (
+          <div className="owner-card" style={{ marginTop: 14, borderColor: "var(--brand)" }}>
+            <strong>Prove this Page is yours.</strong>{" "}
+            Only the owner of a Page can add it to Pazebook. Paste this code into your Page&apos;s <strong>About</strong> box on Facebook:{" "}
+            <strong style={{ fontSize: 17, letterSpacing: 1 }}>{page.verifyCode}</strong>
+            <br />Only a Page admin can edit the About box, so the code proves the Page is yours. We check it, mark your Page verified, and then it can go active. You can remove the code after that.
+          </div>
+        )}
         {page.status === "rejected" && (
           <div className="owner-card" style={{ marginTop: 14 }}>
             <strong>Application not approved this time.</strong>{" "}

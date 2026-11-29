@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   decideApplication, fetchAdminApplications, fetchAdminOverview, fetchAdminPage,
-  fetchAdminPages, getUser, logout,
+  fetchAdminPages, getUser, logout, verifyPageAdmin,
   type AdminApplication, type AdminOverview, type AdminPageRow,
 } from "@/lib/platform";
 
@@ -53,14 +53,24 @@ export default function AdminDashboard() {
 
   async function decide(app: AdminApplication, decision: "approve" | "reject") {
     setBusyId(app.id);
-    const ok = await decideApplication(app.id, decision);
+    const r = await decideApplication(app.id, decision);
     setBusyId("");
-    if (ok) {
+    if (r.ok) {
       setDecided((s) => ({ ...s, [app.id]: decision === "approve" ? "Approved — the Page is now active." : "Rejected — the owner sees the note in their dashboard." }));
       refresh();
     } else {
-      setDecided((s) => ({ ...s, [app.id]: "Could not save — the backend is unreachable." }));
+      setDecided((s) => ({ ...s, [app.id]: r.error || "Could not save — the backend is unreachable." }));
     }
+  }
+
+  async function markVerified(app: AdminApplication) {
+    setBusyId(app.id);
+    const ok = await verifyPageAdmin(app.pageId);
+    setBusyId("");
+    /* No decided-note here: the card must keep its buttons so Approve can
+       follow immediately; refresh() re-renders it in the verified state. */
+    if (ok) refresh();
+    else setDecided((s) => ({ ...s, [app.id]: "Could not save the verification — try again." }));
   }
 
   function doLogout() { logout(); router.push("/owner/login"); }
@@ -109,11 +119,25 @@ export default function AdminDashboard() {
                 {a.note ? <><br />Note: “{a.note}”</> : null}
                 <br /><span style={{ color: "var(--ink-faint)" }}>Applied {new Date(a.createdAt).toLocaleString()}</span>
               </p>
+              {(() => {
+                const pg = pages.find((x) => x.id === a.pageId);
+                if (!pg) return null;
+                return pg.verified ? (
+                  <p className="approval-detail" style={{ color: "var(--brand)", fontWeight: 600 }}>Ownership: ✓ verified — the code was found in the Page About.</p>
+                ) : (
+                  <p className="approval-detail">
+                    Ownership: <strong>not verified</strong>. Ask the applicant to paste this code into the Page&apos;s About on Facebook: <strong>{pg.verifyCode}</strong>. Open the Page, check the code is really there, then mark verified. Approval stays locked until then.
+                  </p>
+                );
+              })()}
               {decided[a.id] ? (
                 <p className="approval-done">{decided[a.id]}</p>
               ) : a.status === "pending" ? (
                 <div className="approval-actions">
-                  <button type="button" className="btn btn-primary btn-sm" disabled={busyId === a.id} onClick={() => decide(a, "approve")}>Approve</button>
+                  {!pages.find((x) => x.id === a.pageId)?.verified && (
+                    <button type="button" className="btn btn-primary btn-sm" disabled={busyId === a.id} onClick={() => markVerified(a)}>Mark verified</button>
+                  )}
+                  <button type="button" className="btn btn-primary btn-sm" disabled={busyId === a.id || !pages.find((x) => x.id === a.pageId)?.verified} title={!pages.find((x) => x.id === a.pageId)?.verified ? "Ownership must be verified first" : undefined} onClick={() => decide(a, "approve")}>Approve</button>
                   <button type="button" className="btn btn-outline btn-sm" disabled={busyId === a.id} onClick={() => decide(a, "reject")}>Reject</button>
                 </div>
               ) : null}
