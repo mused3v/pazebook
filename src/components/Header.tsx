@@ -76,9 +76,34 @@ function Logo() {
  *   links, a "Start Selling" CTA and a round hamburger that opens a full
  *   menu sheet with icon-tile rows and a bottom CTA.
  */
+const MEGA_COLS: { head: string; links: { name: string; line: string }[] }[] = [
+  {
+    head: "Sell",
+    links: [
+      { name: "AI Sales Agent", line: "Tap-first Messenger orders, COD confirmed" },
+      { name: "Delivery Manager", line: "Courier bookings and tracking updates" },
+    ],
+  },
+  {
+    head: "Serve",
+    links: [
+      { name: "AI Receptionist", line: "Greets, answers and books — even after hours" },
+      { name: "Mail & Support", line: "Problems sorted, replies drafted for you" },
+    ],
+  },
+  {
+    head: "Grow",
+    links: [
+      { name: "Marketing Assistant", line: "Post drafts from your real catalogue" },
+      { name: "Daily Reports", line: "Sales, stock and unanswered — every day" },
+    ],
+  },
+];
+
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
   const path = usePathname() || "/";
   const isOwner = path.startsWith("/owner") || path.startsWith("/admin");
   const badges = ownerBadges(DEMO_PAGES[0]);
@@ -86,7 +111,15 @@ export default function Header() {
   useEffect(() => {
     setMenuOpen(false);
     setSheetOpen(false);
+    setMegaOpen(false);
   }, [path]);
+
+  useEffect(() => {
+    if (!megaOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMegaOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [megaOpen]);
 
   useEffect(() => {
     if (!sheetOpen) return;
@@ -158,9 +191,50 @@ export default function Header() {
         <div className="mkt-bar">
           <Logo />
           <nav className="mkt-nav" aria-label="Main">
-            <Link href="/for-pages" className={path === "/for-pages" ? "active" : undefined}>Services</Link>
+            <span className="mkt-nav-item" onMouseEnter={() => setMegaOpen(true)} onMouseLeave={() => setMegaOpen(false)}>
+              <button
+                type="button"
+                className={megaOpen ? "mkt-nav-btn open" : "mkt-nav-btn"}
+                aria-expanded={megaOpen}
+                aria-haspopup="true"
+                onClick={() => setMegaOpen((o) => !o)}
+              >
+                Services
+                <svg className="caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" /></svg>
+              </button>
+            </span>
             <Link href="/premium" className={path === "/premium" ? "active" : undefined}>Pricing</Link>
           </nav>
+
+          {megaOpen && (
+            <div className="mega" onMouseEnter={() => setMegaOpen(true)} onMouseLeave={() => setMegaOpen(false)}>
+              <div className="mega-grid">
+                {MEGA_COLS.map((col) => (
+                  <div key={col.head}>
+                    <p className="mega-col-head">{col.head}</p>
+                    {col.links.map((l) => (
+                      <Link key={l.name} href="/for-pages" className="mega-link" onClick={() => setMegaOpen(false)}>
+                        <b>{l.name}</b>
+                        <span>{l.line}</span>
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+                <div className="mega-feature">
+                  <p className="mega-col-head">The Page Agent</p>
+                  <b>One agent for your whole Page — you watch, approve and pause.</b>
+                  <p>Connect your Page the official way, teach it your shop, test it in a sandbox, then switch it on.</p>
+                  <StartAgentLink>Start your Page Agent →</StartAgentLink>
+                </div>
+              </div>
+              <div className="mega-foot">
+                <span>Coming next:</span>
+                <Link href={`/page/gadget-zone-bd`} onClick={() => setMegaOpen(false)}>Page Scanner</Link>
+                <Link href="/escrow" onClick={() => setMegaOpen(false)}>Protected Payment</Link>
+                <Link href="/search" onClick={() => setMegaOpen(false)}>Product Search</Link>
+              </div>
+            </div>
+          )}
           <div className="mkt-actions">
             <StartAgentLink className="btn btn-primary mkt-cta" />
             <button

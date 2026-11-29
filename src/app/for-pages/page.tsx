@@ -19,20 +19,20 @@ export default function ForPages() {
     <div className="for-pages">
       {/* Hero: gradient + dots, pill badge, big headline, dual CTA, trust row,
           floating cards from the platform's own sample-shop data. */}
-      <section className="hero-mkt">
-        <div className="wrap hero-mkt-inner">
-          <p className="hero-badge">Services · One Page Agent</p>
-          <h1 className="hero-title">
-            Every service your Page needs, <span className="hero-title-accent">one agent.</span>
+      <section className="hero-agency">
+        <div className="wrap hero-agency-inner">
+          <p className="hero-eyebrow">• Services · One Page Agent</p>
+          <h1 className="display" style={{ fontSize: "clamp(40px, 6.6vw, 84px)", margin: "18px auto 0", maxWidth: 900 }}>
+            Every service your Page needs, <span style={{ color: "var(--accent-soft)" }}>one agent.</span>
           </h1>
-          <p className="hero-sub">
+          <p className="serif-sub">
             Sales, reception, delivery, marketing, mail and reports — one assistant does the
             daily work of your Page, trained only on your shop. Connect the official way,
             test each service in a sandbox first, then switch it on and watch it work.
           </p>
           <div className="hero-cta-row hero-cta-main">
-            <StartAgentLink className="btn btn-primary" />
-            <Link className="btn btn-outline" href="/premium">See pricing</Link>
+            <StartAgentLink className="btn btn-navy" />
+            <Link className="btn btn-outline" style={{ borderRadius: 999 }} href="/premium">See pricing</Link>
           </div>
           <div className="trust-row">
             <span className="avatar-stack" aria-hidden="true">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import StartAgentLink from "@/components/StartAgentLink";
+import RotatingWord from "@/components/RotatingWord";
 import { ProductCard } from "@/components/ProductCard";
 import { DEMO_PAGES, demoDashboard } from "@/lib/platform";
 import { pageBySlug, pages, products, taka } from "@/lib/data";
@@ -19,47 +20,33 @@ export default function HomePage() {
   const shop = DEMO_PAGES[0]; // Style Mart BD — the platform's own sample shop
   const dash = demoDashboard(shop);
   const firstOrder = dash.orders[0];
-  const verifiedPages = pages.filter((p) => p.tier === "Trusted" || p.tier === "Verified").slice(0, 4);
   const scannerPage = pageBySlug("gadget-zone-bd") || pages[0];
   const preview = [...products].sort((a, b) => b.ordersCompleted - a.ordersCompleted).slice(0, 4);
 
   return (
     <>
-      {/* Hero — the Page Agent is the product now. Badge, promise, two
-          actions, and floating agent-work cards from the sample shop. */}
-      <section className="hero-mkt">
-        <div className="wrap hero-mkt-inner">
-          <p className="hero-badge">
-            <span aria-hidden="true">✦</span> AI Page Agent · Monitored by you
-          </p>
-          <h1 className="hero-title">
-            Your Facebook Page, run by an AI agent
-            <span className="hero-title-accent"> you can watch.</span>
+      {/* Hero — one bold element: the display headline. "We're your
+          partners in ___" with the last word rotating through the
+          agent's real jobs. Everything around it stays quiet. */}
+      <section className="hero-agency">
+        <div className="wrap hero-agency-inner">
+          <p className="hero-eyebrow">• For Facebook Page owners — working worldwide</p>
+          <h1 className="display hero-display">
+            We&apos;re your partners in
+            <span className="accent-line"><RotatingWord /></span>
           </h1>
-          <p className="hero-sub">
-            One assistant for your whole Page — it answers messages, takes orders, confirms COD,
-            sends delivery updates, drafts posts and writes your daily report. You monitor
-            everything it does, and approve anything big.
+          <p className="serif-sub">
+            One AI Page Agent does the daily work of your Facebook Page — trained only on
+            your shop, connected the official way. You watch everything from your
+            dashboard, and approve anything big.
           </p>
           <div className="hero-cta-row hero-cta-main">
-            <StartAgentLink className="btn btn-primary" />
-            <Link href="/for-pages" className="btn btn-outline">See the services</Link>
-          </div>
-          <div className="trust-row">
-            <span className="avatar-stack" aria-hidden="true">
-              {verifiedPages.map((p, i) => (
-                <span key={p.slug} className={`avatar-dot avatar-t${i + 1}`}>{p.name.charAt(0)}</span>
-              ))}
-            </span>
-            <span>One agent per Page — taught on your catalogue, your tone, your rules</span>
+            <StartAgentLink className="btn btn-navy" />
+            <Link href="/for-pages" className="btn btn-outline" style={{ borderRadius: 999 }}>See the services</Link>
           </div>
 
-          <p className="approval-chip">
-            <span>✎ Your agent prepares — you approve. Monitoring lives in your dashboard.</span>
-          </p>
-
-          {/* Floating agent-work cards — the sample shop's own numbers */}
-          <div className="hero-cards">
+          {/* Quiet proof strip — the sample shop's own numbers */}
+          <div className="hero-proof">
             <div className="mini-card">
               <span className="mini-score">{dash.messagesAnswered}</span>
               <span className="mini-body">
@@ -85,22 +72,23 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* The agent's jobs — one assistant, not six separate tools */}
+      {/* The agent's jobs — one assistant, not six separate tools.
+          Agency-style hairline list: name, one line, one way in. */}
       <section className="section band-white">
         <div className="wrap">
           <p className="eyebrow">One agent, every job</p>
           <h2 className="section-title">The agent&apos;s jobs</h2>
           <p className="section-sub">Taught once on your shop, then switched on job by job — per Page.</p>
-          <div className="owner-grid">
-            {JOBS.map((j) => (
-              <div className="owner-card" key={j.name}>
-                <h3>{j.name}</h3>
-                <p>{j.line}</p>
-                <p style={{ margin: 0, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                  <span className="pill pill-shipped">In your dashboard</span>
-                  <Link href="/for-pages">See the service →</Link>
-                </p>
-              </div>
+          <div className="agency-list">
+            {JOBS.map((j, i) => (
+              <Link key={j.name} href="/for-pages" className="agency-row">
+                <span className="agency-idx">{String(i + 1).padStart(2, "0")}</span>
+                <span>
+                  <span className="agency-name">{j.name}</span>
+                  <span className="agency-line" style={{ display: "block" }}>{j.line}</span>
+                </span>
+                <span className="agency-arrow">See the service →</span>
+              </Link>
             ))}
           </div>
         </div>
