@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { DEMO_PAGES, ownerBadges } from "@/lib/platform";
+import { usePathname, useRouter } from "next/navigation";
+import { DEMO_PAGES, logout, ownerBadges } from "@/lib/platform";
 import StartAgentLink from "@/components/StartAgentLink";
 
 /** Thin line icons only — no filled or coloured icon art. */
@@ -104,9 +104,27 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
+  const [userLabel, setUserLabel] = useState<{ name: string; email: string } | null>(null);
   const path = usePathname() || "/";
+  const router = useRouter();
   const isOwner = path.startsWith("/owner") || path.startsWith("/admin");
   const badges = ownerBadges(DEMO_PAGES[0]);
+
+  /* The signed-in user, for the account dropdown. Read on mount and
+     whenever the route changes (login/logout happen via navigation). */
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("pz_user");
+      setUserLabel(raw ? JSON.parse(raw) : null);
+    } catch { setUserLabel(null); }
+  }, [path]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -167,18 +185,38 @@ export default function Header() {
         </div>
 
         {menuOpen && (
-          <nav className="app-menu" aria-label="Menu">
-            {APP_MENU_LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={path === l.href ? "app-menu-item active" : "app-menu-item"}
-                onClick={() => setMenuOpen(false)}
-              >
-                {l.label}
+          <>
+            <div className="app-menu-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+            <nav className="app-menu" aria-label="Account menu">
+              {userLabel && (
+                <div className="app-menu-user">
+                  <strong>{userLabel.name}</strong>
+                  <span>{userLabel.email}</span>
+                </div>
+              )}
+              {APP_MENU_LINKS.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className={path === l.href ? "app-menu-item active" : "app-menu-item"}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {l.label}
+                </Link>
+              ))}
+              <div className="app-menu-sep" />
+              <Link href="/owner#owner-settings" className="app-menu-item" onClick={() => setMenuOpen(false)}>
+                Settings
               </Link>
-            ))}
-          </nav>
+              <button
+                type="button"
+                className="app-menu-item app-menu-logout"
+                onClick={() => { setMenuOpen(false); logout(); router.push("/owner/login"); }}
+              >
+                Log out
+              </button>
+            </nav>
+          </>
         )}
       </header>
     );

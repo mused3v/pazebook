@@ -446,7 +446,7 @@ export default function OwnerDashboard() {
             </button>
             {connectMsg && <p>{connectMsg}</p>}
           </div>
-          <div className="owner-card">
+          <div className="owner-card" id="owner-settings" style={{ scrollMarginTop: 90 }}>
             <h3>Agent settings</h3>
             <label className="owner-field-label">
               Welcome message

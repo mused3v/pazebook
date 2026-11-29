@@ -677,13 +677,29 @@ a.owner-nav-item.active { color: var(--brand); }
   border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700;
   display: grid; place-items: center; border: 2px solid var(--surface); font-variant-numeric: tabular-nums;
 }
+/* Account dropdown — a floating card under the hamburger, never an
+   in-flow strip. The header is sticky, so the panel travels with it. */
+.appbar-inner { position: relative; }
+.app-menu-backdrop { position: fixed; inset: 0; z-index: 80; background: transparent; }
 .app-menu {
-  border-top: 1px solid var(--line-soft); background: var(--surface);
-  max-width: var(--max); margin: 0 auto; padding: 6px 16px 10px; display: flex; gap: 4px; flex-wrap: wrap;
+  position: absolute; top: calc(100% + 8px); right: 12px; z-index: 90;
+  width: min(280px, calc(100vw - 24px));
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 24px 50px -20px rgba(15, 33, 66, 0.35);
+  padding: 8px; display: flex; flex-direction: column; gap: 2px;
 }
-.app-menu-item { color: var(--ink); font-weight: 600; font-size: 14.5px; padding: 9px 12px; border-radius: 10px; }
+.app-menu-user { padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 1px; }
+.app-menu-user strong { font-size: 15px; color: var(--navy); }
+.app-menu-user span { font-size: 13px; color: var(--ink-faint); }
+.app-menu-item {
+  color: var(--ink); font-weight: 600; font-size: 15px; padding: 11px 12px;
+  border-radius: 10px; text-align: left; background: none; border: 0;
+  font-family: inherit; cursor: pointer; display: block; width: 100%;
+}
 .app-menu-item:hover { background: var(--surface-soft); text-decoration: none; }
 .app-menu-item.active { background: var(--brand-bg); color: var(--brand); }
+.app-menu-sep { border-top: 1px solid var(--line-soft); margin: 6px 4px; }
+.app-menu-logout { color: #b3261e; }
 
 /* Page head — large bold title + one grey subtitle line */
 .page-head-x { margin: 4px 0 16px; }
