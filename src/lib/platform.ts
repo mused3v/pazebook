@@ -6,7 +6,7 @@
  */
 export const API_BASE =
   (typeof process !== "undefined" && process.env.NEXT_PUBLIC_API_BASE) ||
-  "http://localhost:4000/api/platform";
+  "https://pagey-backend-production.up.railway.app/api/platform";
 
 export interface PProduct { ID: string; Name: string; Price: number; OldPrice?: number; Size: string; Color: string; Stock: number }
 export interface PPage {
