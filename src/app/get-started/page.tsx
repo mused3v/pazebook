@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { DEMO_SERVICES, applyForAgent } from "@/lib/platform";
+import PasswordInput from "@/components/PasswordInput";
 
 const CATEGORIES = ["Fashion", "Gadgets & Electronics", "Home & Living", "Beauty & Care", "Food", "Grocery", "Services", "Other"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -92,7 +93,7 @@ export default function GetStarted() {
             {field("Email", "email",
               <input className="owner-input" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={set("email")} required />)}
             {field("Create a password", "password",
-              <input className="owner-input" type="password" autoComplete="new-password" value={form.password} onChange={set("password")} required />)}
+              <PasswordInput autoComplete="new-password" value={form.password} onChange={(v) => setForm((f) => ({ ...f, password: v }))} required />)}
             {field("Phone / WhatsApp", "phone",
               <input className="owner-input" type="tel" autoComplete="tel" inputMode="tel" value={form.phone} onChange={set("phone")} required />)}
             {field("Facebook Page name", "pageName",

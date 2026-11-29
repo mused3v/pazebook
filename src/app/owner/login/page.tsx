@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { login } from "@/lib/platform";
+import PasswordInput from "@/components/PasswordInput";
 
 /**
  * Real sign-in. The backend verifies the password (scrypt) and returns a
@@ -46,7 +47,7 @@ export default function OwnerLogin() {
           </label>
           <label>
             Password
-            <input className="owner-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <PasswordInput autoComplete="current-password" value={password} onChange={setPassword} required />
           </label>
           {error && <p className="owner-error">{error}</p>}
           <button className="btn btn-primary login-submit" type="submit" disabled={busy}>
