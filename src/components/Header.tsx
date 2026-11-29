@@ -188,10 +188,10 @@ export default function Header() {
   return (
     <>
       <header className="mkt-header">
-        <div className="mkt-bar">
+        <div className="mkt-bar" onMouseLeave={() => setMegaOpen(false)}>
           <Logo />
           <nav className="mkt-nav" aria-label="Main">
-            <span className="mkt-nav-item" onMouseEnter={() => setMegaOpen(true)} onMouseLeave={() => setMegaOpen(false)}>
+            <span className="mkt-nav-item" onMouseEnter={() => setMegaOpen(true)}>
               <button
                 type="button"
                 className={megaOpen ? "mkt-nav-btn open" : "mkt-nav-btn"}
@@ -207,7 +207,7 @@ export default function Header() {
           </nav>
 
           {megaOpen && (
-            <div className="mega" onMouseEnter={() => setMegaOpen(true)} onMouseLeave={() => setMegaOpen(false)}>
+            <div className="mega">
               <div className="mega-grid">
                 {MEGA_COLS.map((col) => (
                   <div key={col.head}>

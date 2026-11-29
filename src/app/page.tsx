@@ -32,7 +32,7 @@ export default function HomePage() {
         <div className="wrap hero-agency-inner">
           <p className="hero-eyebrow">• For Facebook Page owners — working worldwide</p>
           <h1 className="display hero-display">
-            We&apos;re your partners in
+            <span className="line-1">We&apos;re your partners in</span>
             <span className="accent-line"><RotatingWord /></span>
           </h1>
           <p className="serif-sub">
