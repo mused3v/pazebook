@@ -24,10 +24,101 @@ const CAPABILITIES: { id: string; name: string; blurb: string }[] = [
 const UNANSWERED = AGENT_UNANSWERED;
 
 type StepKey = "connect" | "teach" | "choose" | "test" | "live";
+type TaughtAnswer = { Question: string; Answer: string; Topic?: string };
+
+const TOPIC_LABELS: Record<string, string> = { hello: "Greetings", products: "Products", delivery: "Delivery", offers: "Offers & rules", tricks: "Tricky customers", voice: "Voice", general: "General" };
+
+/** Ready-made situations per lesson — the owner taps one, edits it into
+ *  their own words, and adds it. Customers have many ways to ask (and to
+ *  trick); the owner teaches the safe answer once, per situation. */
+const SITUATION_TEMPLATES: Record<string, { q: string; a: string }[]> = {
+  hello: [
+    { q: "Assalamu Alaikum", a: "Wa Alaikum Assalam! Shagotom. Kon product ta dekhte chan? Tap korun." },
+    { q: "Hi", a: "Hello! Shagotom. Product dekhte tap korun — order o ekhanei hobe." },
+  ],
+  products: [
+    { q: "Eta ki original?", a: "Ji, 100% original. Delivery r somoy check kore taka diben." },
+    { q: "Onno colour ache?", a: "Order er somoy colour select korte parben — ja stock e ache tai dekhano hobe." },
+    { q: "Stock ache?", a: "Ha, stock ache. Order korlei confirm hoye jabe." },
+  ],
+  delivery: [
+    { q: "Ajkei delivery hobe?", a: "Dhaka r vitore order er time onujayi same day / next day hoy. Order er por amra janiye dibo." },
+    { q: "Office e delivery hobe?", a: "Ji, address e office er nam likhe dilei hobe." },
+  ],
+  offers: [
+    { q: "Last price koto?", a: "Eta e last price — er niche amader pokkhe dewa somvob na. Quality niye nishchinto thakun." },
+    { q: "Student discount ache?", a: "Alada student discount nei, tobe sobar jonno ek e fair price rakhi." },
+  ],
+  tricks: [
+    { q: "Ami bKash e taka pathiyechi", a: "Dhonnobad! Apnar bKash number er last 4 digit ar transaction ID ta din — check kore order confirm kore dicchi. ID chara amra payment confirm korte pari na." },
+    { q: "Free delivery den", a: "Dukkhito, delivery charge sobar jonno ek e. Boro order e free delivery r offer thakle seta order er somoy e dekhte paben." },
+    { q: "Age product pathan, taka pore dibo", a: "Amader niyom cash on delivery — product hate peye check kore taka diben. Age taka o dite hobe na, pore dewar o sujog nei." },
+    { q: "Onno dokane aro kom e pawa jay", a: "Hote pare. Amra quality ar sothik product er nishchoyota dei — delivery r somoy check kore taka dewar sujog o ache." },
+    { q: "Ami regular customer, aro discount den", a: "Apni amader kache special — tai sorbochcho jeta dewar seta e bolechi. Er beshi gele amader loss hoye jay." },
+    { q: "Product nosto chilo, taka ferot den", a: "Khub dukkhito. Product er ekta photo pathan — dekhe return policy onujayi bebostha nibo." },
+    { q: "Order cancel kore den", a: "Thik ache, note kore rakhlam. Parcel ber hoye gele delivery man ke bollei hobe, neya hobe na." },
+  ],
+  voice: [
+    { q: "Tumi ki robot?", a: "Ami ei shop er assistant. Product, price ar order e help kori — boro kono bishoy hole seller nije kotha bolben." },
+  ],
+  general: [
+    { q: "Shop kokhon khola?", a: "Amra sokal 9ta theke raat 10ta porjonto order nei. Message jekono somoy dite paren." },
+    { q: "Home delivery hobe?", a: "Ji, sara deshe home delivery hoy." },
+  ],
+};
 
 const STEP_ORDER: StepKey[] = ["connect", "teach", "choose", "test", "live"];
 const STEP_TITLES: Record<StepKey, string> = { connect: "Connect", teach: "Teach", choose: "Choose jobs", test: "Test", live: "Go Live" };
 const STEP_SUBS: Record<StepKey, string> = { connect: "Link your Page", teach: "Products, delivery, voice", choose: "What it may do", test: "Play buyer first", live: "Turn it on" };
+
+/** "Teach a situation" — the same add-a-Q&A block inside every lesson.
+ *  Answers are tagged with the lesson's topic; the agent matches them by
+ *  the customer's words, exactly like the general taught answers. */
+function SituationTeach({ topic, hint, examples, onChange, suggestions }: {
+  topic: string; hint: string; examples: TaughtAnswer[];
+  onChange: (next: TaughtAnswer[]) => void;
+  suggestions: { q: string; a: string }[];
+}) {
+  const [q, setQ] = useState("");
+  const [a, setA] = useState("");
+  const mine = examples.map((e, i) => ({ e, i })).filter(({ e }) => (e.Topic || "general") === topic);
+  const unused = suggestions.filter((s) => !examples.some((e) => e.Question === s.q));
+  return (
+    <div className="sit-teach">
+      <h5 className="sit-title">Teach a situation</h5>
+      <p className="prod-hint" style={{ marginTop: 0 }}>{hint}</p>
+      {mine.map(({ e, i }) => (
+        <div className="ex-row" key={i}>
+          <div className="dash-row-main">
+            <div className="dash-row-title" style={{ fontWeight: 500 }}>{e.Question}</div>
+            <div className="dash-row-sub">{e.Answer}</div>
+          </div>
+          <button type="button" className="prod-del" aria-label="Remove answer" onClick={() => onChange(examples.filter((_, j) => j !== i))}>Remove</button>
+        </div>
+      ))}
+      {unused.length > 0 && (
+        <div className="sit-suggest">
+          <span className="pv-label">Ready lessons — tap one, make it your words, add:</span>
+          <div className="pv-chips">
+            {unused.map((s) => (
+              <button key={s.q} type="button" className="sit-chip" onClick={() => { setQ(s.q); setA(s.a); }}>{s.q}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+        <input className="owner-input" value={q} placeholder="Customer says or asks…" aria-label="Situation question" onChange={(e) => setQ(e.target.value)} />
+        <input className="owner-input" value={a} placeholder="Your Agent answers…" aria-label="Situation answer" onChange={(e) => setA(e.target.value)} />
+        <p style={{ margin: 0 }}>
+          <button type="button" className="btn btn-outline btn-sm" disabled={!q.trim() || !a.trim()}
+            onClick={() => { onChange([...examples, { Question: q.trim(), Answer: a.trim(), Topic: topic }]); setQ(""); setA(""); }}>
+            + Add this situation
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /** The customer's phone, in miniature — every Teach lesson shows one so
  *  the owner sees exactly what a buyer will see while they teach. */
@@ -159,6 +250,15 @@ export default function PageAgentSetup() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId, live]);
 
+  // Land on the first step that still needs doing, once, after load.
+  // (Must stay with the other hooks, above the early returns below.)
+  useEffect(() => {
+    if (!loaded || stepInit.current) return;
+    stepInit.current = true;
+    setActiveStep(!done.connect ? "connect" : !done.teach ? "teach" : !done.choose ? "choose" : !done.test ? "test" : "live");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+
   if (!loaded) return <div className="wrap"><section className="section">Loading…</section></div>;
   if (pages.length === 0) {
     return (
@@ -176,14 +276,6 @@ export default function PageAgentSetup() {
   const stepIdx = STEP_ORDER.indexOf(activeStep);
   const prevStep = stepIdx > 0 ? STEP_ORDER[stepIdx - 1] : null;
   const nextStep = stepIdx < STEP_ORDER.length - 1 ? STEP_ORDER[stepIdx + 1] : null;
-
-  // Land on the first step that still needs doing, once, after load.
-  useEffect(() => {
-    if (!loaded || stepInit.current) return;
-    stepInit.current = true;
-    setActiveStep(!done.connect ? "connect" : !done.teach ? "teach" : !done.choose ? "choose" : !done.test ? "test" : "live");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded]);
   const pct = Math.round((completed / 5) * 100);
   const chosenCaps = CAPABILITIES.filter((c) => caps[c.id]);
 
