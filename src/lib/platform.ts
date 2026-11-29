@@ -233,6 +233,11 @@ export async function patchPageConfig(pageId: string, patch: Record<string, unkn
   const j = await api(`/pages/${encodeURIComponent(pageId)}/config`, { method: "PATCH", body: JSON.stringify(patch) });
   return j?.page ? { page: j.page, live: true } : null;
 }
+/** Add another Page to the logged-in owner's account (multi-page). */
+export async function createPage(input: { pageName: string; pageUrl: string; category: string }): Promise<{ page: PPage; live: boolean } | null> {
+  const j = await api("/pages", { method: "POST", body: JSON.stringify(input) });
+  return j?.page ? { page: j.page, live: true } : null;
+}
 /** Persist connect state via the backend (demo connect until Meta OAuth in Phase 2). */
 export async function connectPage(pageId: string): Promise<{ live: boolean }> {
   const j = await api("/pages/connect", { method: "POST", body: JSON.stringify({ pageId }) });

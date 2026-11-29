@@ -1,4 +1,5 @@
 import Link from "next/link";
+import StartAgentLink from "@/components/StartAgentLink";
 import { DEMO_PAGES, DEMO_SERVICES, demoDashboard } from "@/lib/platform";
 import { pages, taka } from "@/lib/data";
 
@@ -30,8 +31,8 @@ export default function ForPages() {
             test each service in a sandbox first, then switch it on and watch it work.
           </p>
           <div className="hero-cta-row hero-cta-main">
-            <Link className="btn btn-primary" href="/owner/agent">Start your Page Agent</Link>
-            <Link className="btn btn-outline" href="/owner/login">Owner login</Link>
+            <StartAgentLink className="btn btn-primary" />
+            <Link className="btn btn-outline" href="/premium">See pricing</Link>
           </div>
           <div className="trust-row">
             <span className="avatar-stack" aria-hidden="true">
@@ -106,7 +107,7 @@ export default function ForPages() {
             <div className="fp-benefit-row"><span className="benefit-mark" aria-hidden="true">—</span><span>Takes tap-first COD orders from your own catalogue and confirms each one.</span></div>
             <div className="fp-benefit-row"><span className="benefit-mark" aria-hidden="true">—</span><span>Prepares posts, updates and a daily report — you approve the big things before anything goes out.</span></div>
             <p style={{ margin: "14px 0 0" }}>
-              <Link className="btn btn-primary" href="/owner/agent">Meet your Page Agent</Link>
+              <StartAgentLink className="btn btn-primary">Meet your Page Agent</StartAgentLink>
             </p>
           </div>
         </div>
@@ -161,7 +162,7 @@ export default function ForPages() {
             instantly. Your Page data stays private to your Page.
           </p>
           <p>
-            <Link href="/owner/login">Sign in to your dashboard →</Link>
+            <StartAgentLink>Start your Page Agent →</StartAgentLink>
           </p>
         </section>
       </div>

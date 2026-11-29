@@ -22,8 +22,14 @@ export default function OwnerLogin() {
     setBusy(true); setError("");
     const r = await login(email.trim(), password);
     setBusy(false);
-    if (r.ok && r.user) router.push(r.user.role === "admin" ? "/admin" : "/owner");
-    else setError(r.error || "Sign-in failed. Try again.");
+    if (r.ok && r.user) {
+      if (r.user.role === "admin") { router.push("/admin"); return; }
+      // Arriving from "Start your Page Agent" (?next=/owner/agent):
+      // owners go on to set up their Page; everyone else lands on
+      // their dashboard.
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && next.startsWith("/owner") ? next : "/owner");
+    } else setError(r.error || "Sign-in failed. Try again.");
   }
 
   return (

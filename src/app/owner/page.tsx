@@ -71,7 +71,10 @@ export default function OwnerDashboard() {
     (async () => {
       const r = await fetchPages();
       setPages(r.pages); setLive(r.live); setLoaded(true);
-      if (r.pages.length && !r.pages.some((p) => p.id === pageId)) setPageId(r.pages[0].id);
+      // Arriving from setup (/owner?page=<id>): open that Page's dashboard.
+      const wanted = new URLSearchParams(window.location.search).get("page");
+      if (wanted && r.pages.some((p) => p.id === wanted)) setPageId(wanted);
+      else if (r.pages.length && !r.pages.some((p) => p.id === pageId)) setPageId(r.pages[0].id);
       setServices(await fetchServices());
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,7 +144,7 @@ export default function OwnerDashboard() {
             <h3>Get your Page Agent</h3>
             <p>Apply with your Facebook Page and your dashboard fills with your agent&apos;s work.</p>
             <p style={{ marginBottom: 0, display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Link href="/get-started" className="btn btn-primary">Get AI Agentic Workflow</Link>
+              <Link href="/owner/agent?add=1" className="btn btn-primary">Add your first Page</Link>
               <button type="button" className="btn btn-outline" onClick={() => { logout(); router.push("/owner/login"); }}>Log out</button>
             </p>
           </div>
@@ -194,9 +197,43 @@ export default function OwnerDashboard() {
               {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
-          <span style={{ color: "var(--ink-faint)", fontSize: 13.5 }}>{page.products.length} products · {page.config.hours}</span>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => { logout(); router.push("/owner/login"); }}>Log out</button>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <span className={page.config.agentStatus === "active" ? "pill pill-confirmed" : "pill pill-pending"}>
+              Agent {page.config.agentStatus === "active" ? "Active" : page.config.agentStatus === "paused" ? "Paused" : "Off"}
+            </span>
+            <span style={{ color: "var(--ink-faint)", fontSize: 13.5 }}>{pages.length} Page{pages.length === 1 ? "" : "s"} · {page.products.length} products · {page.config.hours}</span>
+            <Link href="/owner/agent?add=1" className="btn btn-outline btn-sm">+ Add a Page</Link>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => { logout(); router.push("/owner/login"); }}>Log out</button>
+          </span>
         </div>
+
+        {(() => {
+          // Setup progress from the Page's REAL state — a professional
+          // dashboard guides an unfinished Page instead of faking numbers.
+          const steps = [
+            { label: "Connect your Page", done: page.connectState === "demo-connected" },
+            { label: "Add your products", done: page.products.length > 0 },
+            { label: "Turn on services", done: Object.values(page.services).some(Boolean) },
+            { label: "Teach your agent", done: page.examples.length > 0 },
+            { label: "Go live", done: page.config.agentStatus === "active" },
+          ];
+          const doneCount = steps.filter((s) => s.done).length;
+          if (doneCount === steps.length) return null;
+          return (
+            <div className="owner-card" style={{ marginBottom: 14 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                <h3 style={{ margin: 0 }}>{page.name} — setup {Math.round((doneCount / steps.length) * 100)}% complete</h3>
+                <Link href="/owner/agent" className="btn btn-primary btn-sm">Continue setup</Link>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                {steps.map((s) => (
+                  <span key={s.label} className={s.done ? "pill pill-confirmed" : "pill pill-pending"}>{s.done ? "✓ " : ""}{s.label}</span>
+                ))}
+              </div>
+              <p style={{ marginBottom: 0 }}>Your dashboard fills with real orders, messages and revenue as your agent works — nothing here is pre-filled.</p>
+            </div>
+          );
+        })()}
 
         {/* Benchmark summary card: big number, change line, distribution bar, action grid */}
         <div className="summary-card">
@@ -225,7 +262,7 @@ export default function OwnerDashboard() {
           })()}
           <div className="action-grid">
             <Link href="/owner/agent" className="btn btn-primary">Test Agent</Link>
-            <Link href="/owner/agent" className="btn btn-outline">Add Product</Link>
+            <Link href="/owner/agent" className="btn btn-outline">Page Setup</Link>
             <button type="button" className="btn btn-outline" onClick={() => goNav("orders")}>View Orders</button>
             <button type="button" className="btn btn-outline" onClick={sharePage}>Share Page</button>
           </div>
@@ -375,7 +412,24 @@ export default function OwnerDashboard() {
 
       {/* ---------------- Pages + agent settings ---------------- */}
       <section className="section owner-section" id="owner-pages">
-        <h2 className="section-title">My Page</h2>
+        <h2 className="section-title">My Pages</h2>
+        <div className="owner-card" style={{ marginBottom: 12 }}>
+          <h3 style={{ marginTop: 0 }}>All your Pages</h3>
+          {pages.map((p) => (
+            <div className="list-row" key={p.id}>
+              <span className="avatar-sm" aria-hidden="true">{p.name.charAt(0)}</span>
+              <div className="dash-row-main">
+                <div className="dash-row-title">{p.name}</div>
+                <div className="dash-row-sub">{p.products.length} products · {Object.values(p.services).filter(Boolean).length} services on · {p.connectState === "demo-connected" ? "Connected" : "Not connected"}</div>
+              </div>
+              <span className={p.config.agentStatus === "active" ? "pill pill-confirmed" : "pill pill-pending"}>{p.config.agentStatus === "active" ? "Agent active" : p.config.agentStatus === "paused" ? "Agent paused" : "Agent off"}</span>
+              {p.id !== page.id
+                ? <button type="button" className="btn btn-outline btn-sm" onClick={() => setPageId(p.id)}>View</button>
+                : <span className="pill pill-shipped">Viewing</span>}
+            </div>
+          ))}
+          <p style={{ marginBottom: 0 }}><Link href="/owner/agent?add=1" className="btn btn-primary btn-sm">+ Add another Page</Link></p>
+        </div>
         <div className="owner-grid">
           <div className="owner-card">
             <h3>{page.name}</h3>

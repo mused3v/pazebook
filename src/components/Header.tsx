@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DEMO_PAGES, ownerBadges } from "@/lib/platform";
+import StartAgentLink from "@/components/StartAgentLink";
 
 /** Thin line icons only — no filled or coloured icon art. */
 function LineIcon({ d, size = 20 }: { d: string; size?: number }) {
@@ -24,12 +25,20 @@ const SHIELD = "M12 3.5 5 6v5.2c0 4.6 3 7.6 7 9.3 4-1.7 7-4.7 7-9.3V6l-7-2.5z M9
 const CROWN = "M5 19h14 M5.5 16.5 4 7l5 3.6L12 5l3 5.6L20 7l-1.5 9.5h-13z";
 const STORE = "M4 7.5 5.6 3.5h12.8L20 7.5 M4 7.5h16 M4 7.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7.5 M9.5 20v-5.5h5V20";
 
+/* Public navbar stays short: Services, Pricing, and the one Start
+   action. Page Agent setup, Owner Login and Monitoring are NOT navbar
+   items — setup starts from the Start button, and monitoring lives
+   inside the owner dashboard and the admin dashboard only. */
 const NAV_LINKS = [
-  { href: "/owner/agent", label: "Page Agent" },
   { href: "/for-pages", label: "Services" },
-  { href: "/#monitoring", label: "Monitoring" },
   { href: "/premium", label: "Pricing" },
-  { href: "/owner/login", label: "Owner Login" },
+];
+
+const APP_MENU_LINKS = [
+  { href: "/owner", label: "Dashboard" },
+  { href: "/owner/agent", label: "Page Setup" },
+  { href: "/for-pages", label: "Services" },
+  { href: "/premium", label: "Pricing" },
 ];
 
 const AGENT = "M12 3.5 13.9 9.1 19.5 11 13.9 12.9 12 18.5 10.1 12.9 4.5 11 10.1 9.1 12 3.5z";
@@ -42,9 +51,7 @@ type SheetItem =
   | { kind: "row"; href: string; label: string; d: string }
   | { kind: "label"; text: string };
 const SHEET_ITEMS: SheetItem[] = [
-  { kind: "row", href: "/owner/agent", label: "Page Agent", d: AGENT },
-  { kind: "row", href: "/for-pages", label: "For Page Owners", d: STORE },
-  { kind: "row", href: "/#monitoring", label: "Monitoring", d: EYE },
+  { kind: "row", href: "/for-pages", label: "Services", d: STORE },
   { kind: "row", href: "/premium", label: "Pricing", d: CROWN },
   { kind: "label", text: "Coming next" },
   { kind: "row", href: "/search", label: "Product Search", d: SEARCH },
@@ -106,7 +113,7 @@ export default function Header() {
           </form>
 
           <nav className="header-nav" aria-label="Main">
-            {NAV_LINKS.slice(0, 4).map((l) => (
+            {NAV_LINKS.map((l) => (
               <Link key={l.href} href={l.href}>{l.label}</Link>
             ))}
           </nav>
@@ -116,7 +123,7 @@ export default function Header() {
               <LineIcon d={BELL} />
               {badges.alerts > 0 && <span className="app-badge">{badges.alerts}</span>}
             </Link>
-            <Link href="/owner/agent" className="app-icon-btn" aria-label={`Inbox, ${badges.inbox} unanswered questions`}>
+            <Link href="/owner#activity" className="app-icon-btn" aria-label={`Inbox, ${badges.inbox} unanswered questions`}>
               <LineIcon d={INBOX} />
               {badges.inbox > 0 && <span className="app-badge">{badges.inbox}</span>}
             </Link>
@@ -128,7 +135,7 @@ export default function Header() {
 
         {menuOpen && (
           <nav className="app-menu" aria-label="Menu">
-            {NAV_LINKS.map((l) => (
+            {APP_MENU_LINKS.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -151,14 +158,11 @@ export default function Header() {
         <div className="mkt-bar">
           <Logo />
           <nav className="mkt-nav" aria-label="Main">
-            <Link href="/owner/agent" className={path === "/owner/agent" ? "active" : undefined}>Page Agent</Link>
             <Link href="/for-pages" className={path === "/for-pages" ? "active" : undefined}>Services</Link>
-            <Link href="/#monitoring">Monitoring</Link>
             <Link href="/premium" className={path === "/premium" ? "active" : undefined}>Pricing</Link>
           </nav>
           <div className="mkt-actions">
-            <Link href="/owner/login" className="mkt-login">Owner Login</Link>
-            <Link href="/get-started" className="btn btn-primary mkt-cta">Get AI Agentic Workflow</Link>
+            <StartAgentLink className="btn btn-primary mkt-cta" />
             <button
               type="button"
               className="mkt-burger"
@@ -206,12 +210,7 @@ export default function Header() {
               )}
             </nav>
             <div className="sheet-foot">
-              <Link href="/get-started" className="btn btn-primary sheet-cta" onClick={() => setSheetOpen(false)}>
-                Get AI Agentic Workflow
-              </Link>
-              <Link href="/owner/login" className="btn btn-outline sheet-cta" onClick={() => setSheetOpen(false)}>
-                Owner Login
-              </Link>
+              <StartAgentLink className="btn btn-primary sheet-cta" />
             </div>
           </div>
         </div>

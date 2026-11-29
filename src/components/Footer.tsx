@@ -19,9 +19,7 @@ export default function Footer() {
         </div>
         <div>
           <p className="footer-head">Platform</p>
-          <Link href="/owner/agent">Page Agent</Link>
           <Link href="/for-pages">Services</Link>
-          <Link href="/#monitoring">Monitoring</Link>
           <Link href="/premium">Pricing</Link>
         </div>
         <div>

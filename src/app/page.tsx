@@ -1,5 +1,5 @@
 import Link from "next/link";
-import MonitoringPanel from "@/components/MonitoringPanel";
+import StartAgentLink from "@/components/StartAgentLink";
 import { ProductCard } from "@/components/ProductCard";
 import { DEMO_PAGES, demoDashboard } from "@/lib/platform";
 import { pageBySlug, pages, products, taka } from "@/lib/data";
@@ -42,8 +42,8 @@ export default function HomePage() {
             everything it does, and approve anything big.
           </p>
           <div className="hero-cta-row hero-cta-main">
-            <Link href="/get-started" className="btn btn-primary">Get AI Agentic Workflow</Link>
-            <Link href="#monitoring" className="btn btn-outline">See it work</Link>
+            <StartAgentLink className="btn btn-primary" />
+            <Link href="/for-pages" className="btn btn-outline">See the services</Link>
           </div>
           <div className="trust-row">
             <span className="avatar-stack" aria-hidden="true">
@@ -55,7 +55,7 @@ export default function HomePage() {
           </div>
 
           <p className="approval-chip">
-            <Link href="#monitoring">✎ Post draft waiting for your approval — review it ↓</Link>
+            <span>✎ Your agent prepares — you approve. Monitoring lives in your dashboard.</span>
           </p>
 
           {/* Floating agent-work cards — the sample shop's own numbers */}
@@ -106,23 +106,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Monitoring — the core differentiator */}
-      <section className="section" id="monitoring">
-        <div className="wrap">
-          <p className="eyebrow">Monitoring</p>
-          <h2 className="section-title">You monitor everything</h2>
-          <p className="section-sub" style={{ maxWidth: 680 }}>
-            Your agent acts. You watch, approve, pause — anytime. Posts, emails, refunds and
-            ad spend are prepared by the agent and wait here until you say yes.
-          </p>
-          <MonitoringPanel />
-          <p style={{ color: "var(--ink-soft)", maxWidth: 680, marginBottom: 0 }}>
-            That is the rule everywhere on Pazebook: <strong>the agent prepares; the owner approves.</strong>{" "}
-            Questions the agent cannot answer are flagged for you — never guessed at.
-          </p>
-        </div>
-      </section>
-
       {/* How it starts — the 5 onboarding steps */}
       <section className="section band-white">
         <div className="wrap">
@@ -137,7 +120,7 @@ export default function HomePage() {
             ))}
           </ol>
           <p style={{ marginBottom: 0 }}>
-            <Link href="/get-started" className="btn btn-primary">Start step 1 — apply for your agent</Link>
+            <StartAgentLink className="btn btn-primary">Start step 1 — set up your Page</StartAgentLink>
           </p>
         </div>
       </section>

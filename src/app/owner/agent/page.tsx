@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  AGENT_UNANSWERED, demoDashboard, connectPage, fetchPage, fetchPages, getToken, patchPageConfig, type PPage,
+  AGENT_UNANSWERED, createPage, demoDashboard, connectPage, fetchPage, fetchPages, getToken, patchPageConfig, type PPage,
 } from "@/lib/platform";
 import SandboxChat from "@/components/SandboxChat";
 import OwnerTabs from "@/components/OwnerTabs";
@@ -24,6 +24,42 @@ const UNANSWERED = AGENT_UNANSWERED;
 
 type StepKey = "connect" | "teach" | "choose" | "test" | "live";
 
+/** Standalone add-a-Page form for an account with no Pages yet —
+ *  on success the page list is refetched by reloading the setup. */
+function AddFirstPageForm() {
+  const [form, setForm] = useState({ pageName: "", pageUrl: "", category: "Fashion" });
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMsg("");
+    const r = await createPage(form);
+    setBusy(false);
+    if (!r?.page) { setMsg("Could not add the Page — check the name and link, then try again."); return; }
+    window.location.reload();
+  }
+  return (
+    <form className="owner-card" onSubmit={submit}>
+      <h3 style={{ marginTop: 0 }}>Add your Facebook Page</h3>
+      <div style={{ display: "grid", gap: 10 }}>
+        <label className="owner-field-label">Page name
+          <input className="owner-input" value={form.pageName} onChange={(e) => setForm({ ...form, pageName: e.target.value })} required placeholder="e.g. Style Mart BD" />
+        </label>
+        <label className="owner-field-label">Page link
+          <input className="owner-input" value={form.pageUrl} onChange={(e) => setForm({ ...form, pageUrl: e.target.value })} required placeholder="facebook.com/yourpage" inputMode="url" />
+        </label>
+        <label className="owner-field-label">Category
+          <select className="owner-input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+            {["Fashion", "Home & Living", "Gadgets", "Food", "Beauty", "Services", "Other"].map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+      </div>
+      {msg && <p className="owner-error">{msg}</p>}
+      <p style={{ marginBottom: 0 }}><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Adding…" : "Add Page & start setup"}</button></p>
+    </form>
+  );
+}
+
 export default function PageAgentSetup() {
   const router = useRouter();
   const [pages, setPages] = useState<PPage[]>([]);
@@ -40,6 +76,10 @@ export default function PageAgentSetup() {
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"off" | "active" | "paused">("off");
   const [showSetup, setShowSetup] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
+  const [addForm, setAddForm] = useState({ pageName: "", pageUrl: "", category: "Fashion" });
+  const [addMsg, setAddMsg] = useState("");
+  const [adding, setAdding] = useState(false);
 
   const page = pages.find((p) => p.id === pageId) || pages[0];
   const dash = useMemo(() => (page ? demoDashboard(page) : null), [page]);
@@ -56,6 +96,7 @@ export default function PageAgentSetup() {
   useEffect(() => {
     if (!getToken()) { router.push("/owner/login"); return; }
     if (new URLSearchParams(window.location.search).get("welcome") === "1") setWelcome(true);
+    if (new URLSearchParams(window.location.search).get("add") === "1") setShowAdd(true);
     (async () => {
       const r = await fetchPages();
       setPages(r.pages); setLive(r.live); setLoaded(true);
@@ -78,11 +119,7 @@ export default function PageAgentSetup() {
       <div className="wrap owner-shell">
         <section className="section owner-section">
           <div className="page-head-x"><h1>Your Page, now Agentic.</h1><p>No Page is attached to your account yet.</p></div>
-          <div className="owner-card">
-            <h3>Start with the application</h3>
-            <p>Your agent setup appears here once you apply with your Facebook Page — it takes two minutes.</p>
-            <p style={{ marginBottom: 0 }}><Link href="/get-started" className="btn btn-primary">Get AI Agentic Workflow</Link></p>
-          </div>
+          <AddFirstPageForm />
         </section>
       </div>
     );
@@ -132,6 +169,25 @@ export default function PageAgentSetup() {
     mark("live");
     setStatus("active");
     setShowSetup(false);
+    // Setup done — the owner lands on this Page's dashboard.
+    router.push(`/owner?page=${encodeURIComponent(page.id)}`);
+  }
+
+  /** Multi-page owners: add another Facebook Page to the same account,
+   *  then set it up with the same five steps. */
+  async function addPage(e: React.FormEvent) {
+    e.preventDefault();
+    setAdding(true); setAddMsg("");
+    const r = await createPage(addForm);
+    setAdding(false);
+    if (!r?.page) { setAddMsg("Could not add the Page — check the name and link, then try again."); return; }
+    setPages((ps) => [...ps, r.page]);
+    setPageId(r.page.id);
+    setDone({ connect: false, teach: false, choose: false, test: false, live: false });
+    setStatus("off");
+    setShowSetup(true);
+    setShowAdd(false);
+    setAddForm({ pageName: "", pageUrl: "", category: "Fashion" });
   }
 
   const NAV = [
@@ -191,7 +247,33 @@ export default function PageAgentSetup() {
               {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowAdd((v) => !v)}>+ Add a Page</button>
         </div>
+
+        {showAdd && (
+          <form className="owner-card" style={{ marginTop: 14 }} onSubmit={addPage}>
+            <h3 style={{ marginTop: 0 }}>Add another Facebook Page</h3>
+            <p>One account can run agents for many Pages — each Page gets its own catalogue, tone and rules.</p>
+            <div style={{ display: "grid", gap: 10 }}>
+              <label className="owner-field-label">Page name
+                <input className="owner-input" value={addForm.pageName} onChange={(e) => setAddForm({ ...addForm, pageName: e.target.value })} required placeholder="e.g. Style Mart BD" />
+              </label>
+              <label className="owner-field-label">Page link
+                <input className="owner-input" value={addForm.pageUrl} onChange={(e) => setAddForm({ ...addForm, pageUrl: e.target.value })} required placeholder="facebook.com/yourpage" inputMode="url" />
+              </label>
+              <label className="owner-field-label">Category
+                <select className="owner-input" value={addForm.category} onChange={(e) => setAddForm({ ...addForm, category: e.target.value })}>
+                  {["Fashion", "Home & Living", "Gadgets", "Food", "Beauty", "Services", "Other"].map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            </div>
+            {addMsg && <p className="owner-error">{addMsg}</p>}
+            <p style={{ marginBottom: 0, display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button type="submit" className="btn btn-primary" disabled={adding}>{adding ? "Adding…" : "Add Page & set it up"}</button>
+              <button type="button" className="btn btn-outline" onClick={() => setShowAdd(false)}>Cancel</button>
+            </p>
+          </form>
+        )}
 
         {status !== "off" && !showSetup ? (
           /* ---------------- Control room ---------------- */
@@ -205,6 +287,7 @@ export default function PageAgentSetup() {
                     ? <button className="btn btn-outline btn-sm" onClick={() => setAgentStatus("paused")}>Pause agent</button>
                     : <button className="btn btn-primary btn-sm" onClick={() => setAgentStatus("active")}>Resume agent</button>}
                   <button className="btn btn-outline btn-sm" onClick={() => setShowSetup(true)}>View setup</button>
+                  <Link href={`/owner?page=${encodeURIComponent(page.id)}`} className="btn btn-primary btn-sm">Open dashboard</Link>
                 </span>
               </div>
               <p style={{ marginBottom: 0 }}>
