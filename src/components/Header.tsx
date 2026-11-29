@@ -205,7 +205,7 @@ export default function Header() {
                 </Link>
               ))}
               <div className="app-menu-sep" />
-              <Link href="/owner#owner-settings" className="app-menu-item" onClick={() => setMenuOpen(false)}>
+              <Link href="/owner/settings" className="app-menu-item" onClick={() => setMenuOpen(false)}>
                 Settings
               </Link>
               <button

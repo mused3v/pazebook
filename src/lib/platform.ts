@@ -14,7 +14,7 @@ export interface PPage {
   connectState: string;
   status?: "pending" | "active" | "rejected";
   sample?: boolean; ownerId?: string; pageUrl?: string; category?: string;
-  config: { welcome: string; tone: string; language: string; deliveryInside: number; deliveryOutside: number; hours: string; discountAllowed: boolean; bkashRule?: string; bkashNumber?: string; agentStatus?: "off" | "active" | "paused"; agentCapabilities?: Record<string, boolean> };
+  config: { welcome: string; tone: string; language: string; deliveryInside: number; deliveryOutside: number; hours: string; discountAllowed: boolean; bkashRule?: string; bkashNumber?: string; maxDiscountPct?: number; handoverPhone?: string; followUpHours?: number; stopWords?: string[]; agentStatus?: "off" | "active" | "paused"; agentCapabilities?: Record<string, boolean> };
   examples: { Question: string; Answer: string }[];
   products: PProduct[]; services: Record<string, boolean>;
 }
@@ -170,6 +170,12 @@ export function logout() {
     localStorage.removeItem("pz_owner_email");
     localStorage.removeItem("pz_user");
   } catch {}
+}
+
+export interface PUsage { pageId: string; events: number; taps: number; geminiCalls: number; orders: number; orderValueBDT: number }
+export async function fetchUsage(pageId: string): Promise<PUsage | null> {
+  const j = await api(`/pages/${encodeURIComponent(pageId)}/usage`);
+  return j?.pageId ? (j as PUsage) : null;
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<{ ok: boolean; error?: string }> {

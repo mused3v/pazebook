@@ -677,6 +677,34 @@ a.owner-nav-item.active { color: var(--brand); }
   border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700;
   display: grid; place-items: center; border: 2px solid var(--surface); font-variant-numeric: tabular-nums;
 }
+/* Settings room — sidebar sections (MuseTrade pattern), chips on mobile */
+.settings-shell {
+  display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 18px;
+  align-items: start; margin-top: 10px;
+}
+.settings-side {
+  display: grid; gap: 4px; position: sticky; top: 84px;
+  background: var(--surface); border: 1px solid var(--line-soft);
+  border-radius: 16px; padding: 8px;
+}
+.settings-tab {
+  text-align: left; padding: 11px 14px; border: 0; border-radius: 11px;
+  background: none; cursor: pointer; font: inherit; font-weight: 600;
+  font-size: 15px; color: var(--ink-soft);
+}
+.settings-tab:hover { background: var(--surface-soft); color: var(--navy); }
+.settings-tab.active { background: var(--mist); color: var(--navy); }
+.settings-main { min-width: 0; }
+.settings-main .owner-card { margin-top: 0; }
+@media (max-width: 760px) {
+  .settings-shell { grid-template-columns: 1fr; }
+  .settings-side {
+    position: static; display: flex; gap: 6px; overflow-x: auto;
+    padding: 6px; -webkit-overflow-scrolling: touch;
+  }
+  .settings-tab { flex: none; white-space: nowrap; padding: 9px 13px; }
+}
+
 /* Teach step — product manager + taught answers */
 .prod-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .prod-row .owner-input { margin-top: 0; }
