@@ -1,6 +1,7 @@
 import Link from "next/link";
 import StartAgentLink from "@/components/StartAgentLink";
 import RotatingWord from "@/components/RotatingWord";
+import SandboxChat from "@/components/SandboxChat";
 import { ProductCard } from "@/components/ProductCard";
 import { DEMO_PAGES, demoDashboard } from "@/lib/platform";
 import { pageBySlug, pages, products, taka } from "@/lib/data";

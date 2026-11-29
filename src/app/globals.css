@@ -1246,3 +1246,40 @@ a.mini-card:hover { text-decoration: none; border-color: var(--brand); }
   .hero-agency-inner { padding: 44px 16px 34px; }
 }
 .mkt-bar { position: relative; }
+
+/* ============ Responsive polish — fluid, in-line, clean ============
+   Type and spacing scale with the screen instead of jumping at
+   breakpoints; every multi-column row stacks into one clean column
+   on phones; nothing overflows sideways, ever. */
+.section-title { font-size: clamp(23px, 3.2vw, 32px); line-height: 1.15; }
+.serif-sub { font-size: clamp(16.5px, 1.6vw, 19px); }
+.section-sub { font-size: clamp(14.5px, 1.4vw, 16px); line-height: 1.55; }
+
+@media (max-width: 640px) {
+  /* Hero: display type sized to the phone, one word per visual beat */
+  .hero-display { font-size: clamp(37px, 11.5vw, 50px); line-height: 1.03; margin-top: 14px; }
+  .hero-eyebrow { font-size: 15px; }
+  .hero-agency .serif-sub { margin-top: 16px; }
+  .hero-agency-inner { padding: 38px 14px 30px; }
+  .hero-proof { flex-direction: column; gap: 10px; margin-top: 26px; }
+  .hero-proof .mini-card { flex: 1 1 auto; width: 100%; }
+
+  /* Sections breathe evenly; grids fall into a single column */
+  .section { padding: 30px 0 6px; }
+  .gs-grid { gap: 18px; }
+  .footer-inner { grid-template-columns: 1fr; gap: 18px; padding: 28px 16px 24px; }
+
+  /* Demonstration chat gets the room it needs on a phone */
+  .chat-card { padding: 12px; }
+  .chat-box { height: min(58dvh, 480px); }
+
+  /* Menu sheet: full-width rows, comfortable tap height */
+  .sheet { padding: 16px 14px calc(18px + env(safe-area-inset-bottom)); }
+  .sheet-row { min-height: 52px; }
+}
+
+@media (max-width: 380px) {
+  .wrap { padding: 0 12px; }
+  .hero-display { font-size: 35px; }
+  .agency-row { grid-template-columns: 32px 1fr; gap: 12px; padding: 18px 2px; }
+}
