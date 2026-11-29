@@ -537,13 +537,18 @@ export default function PageAgentSetup() {
           /* ---------------- Onboarding: 5 steps ---------------- */
           <>
             <div className="setup-strip">
-              <strong>Your Agent is {pct}% ready</strong>
+              <div>
+                <div className="stat-label">Agent readiness</div>
+                <div className="setup-strip-line">
+                  <span className="setup-strip-pct">{pct}%</span>
+                  <span className="setup-strip-count">{completed} of 5 steps</span>
+                </div>
+              </div>
               <div className="agent-progress-track setup-strip-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Agent setup progress">
                 <span className="agent-progress-fill" style={{ width: `${pct}%` }} />
               </div>
-              <span className="setup-strip-count">{completed} of 5 steps</span>
               {status !== "off" && (
-                <button className="text-link-btn" onClick={() => setShowSetup(false)}>Back to control room →</button>
+                <button className="btn btn-outline" onClick={() => setShowSetup(false)}>Back to control room →</button>
               )}
             </div>
 
@@ -575,12 +580,24 @@ export default function PageAgentSetup() {
             {/* Step 2 — Teach: small lessons with live customer views. */}
             {activeStep === "teach" && (<div className="setup-step">
               {stepHead(2, "teach", "Teach your Agent", "Small lessons, one at a time. Every lesson shows what your customer will see.")}
-              <p className="teach-knows">
-                Your agent knows: <strong>{products.filter((x) => x.Name.trim() && x.Price > 0).length} product{products.filter((x) => x.Name.trim() && x.Price > 0).length === 1 ? "" : "s"}</strong> · delivery{" "}
-                <strong>BDT {page.config.deliveryInside} / {page.config.deliveryOutside}</strong> ·{" "}
-                <strong>{examples.length} saved answer{examples.length === 1 ? "" : "s"}</strong> · voice{" "}
-                <strong>{page.config.tone === "formal" ? "Formal" : page.config.tone === "short" ? "Short & direct" : "Friendly"}</strong>
-              </p>
+              <div className="teach-knows" aria-label="What your agent knows">
+                <span className="knows-stat">
+                  <span className="stat-label">Products</span>
+                  <span className="knows-value">{products.filter((x) => x.Name.trim() && x.Price > 0).length}</span>
+                </span>
+                <span className="knows-stat">
+                  <span className="stat-label">Delivery · in / out</span>
+                  <span className="knows-value">BDT {page.config.deliveryInside} / {page.config.deliveryOutside}</span>
+                </span>
+                <span className="knows-stat">
+                  <span className="stat-label">Taught answers</span>
+                  <span className="knows-value">{examples.length}</span>
+                </span>
+                <span className="knows-stat">
+                  <span className="stat-label">Voice</span>
+                  <span className="knows-value knows-value-text">{page.config.tone === "formal" ? "Formal" : page.config.tone === "short" ? "Short & direct" : "Friendly"}</span>
+                </span>
+              </div>
 
               {/* Lesson — Say hello */}
               <div className="teach-lesson">
@@ -637,7 +654,11 @@ export default function PageAgentSetup() {
                             setNewProd({ Name: "", Price: "", Stock: "10" }); setTeachSaved(false);
                           }}>+ Add</button>
                       </div>
-                      <p className="prod-hint">Name, price and stock are what your Agent quotes and checks. Sizes and colours are asked at order time.</p>
+                      {(!newProd.Name.trim() || !(Number(newProd.Price) > 0)) ? (
+                        <p className="prod-hint">Write the product name and its price — then Add wakes up. Name, price and stock are what your Agent quotes and checks.</p>
+                      ) : (
+                        <p className="prod-hint">Name, price and stock are what your Agent quotes and checks. Sizes and colours are asked at order time.</p>
+                      )}
                       <SituationTeach topic="products" hint="Questions about your products that come again and again." examples={examples} onChange={applyExamples} suggestions={SITUATION_TEMPLATES.products} />
                     </div>
                     <PhonePreview pageName={page.name}>
@@ -864,7 +885,7 @@ export default function PageAgentSetup() {
 
               <div className="teach-savebar">
                 <button className="btn btn-primary" onClick={saveTeach} disabled={saving}>{saving ? "Saving…" : "Save — teach my Agent"}</button>
-                <span className="teach-save-note">{teachSaved && done.teach ? teachMsg : "One save teaches every lesson at once."}</span>
+                <span className="teach-save-note">{teachSaved && done.teach ? teachMsg : teachSaved ? "All lessons saved." : "Unsaved changes — one save teaches every lesson at once."}</span>
               </div>
             </div>)}
 
