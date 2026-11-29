@@ -130,7 +130,7 @@ export function localReply(page: PPage, s: Sess, input: { payload?: string; text
 
 /** Tap-first sandbox chat for one Page. Tries the platform API first,
  *  falls back to the local engine. onInteract fires on every buyer action. */
-export default function SandboxChat({ page, onInteract, localOnly }: { page: PPage; onInteract?: () => void; localOnly?: boolean }) {
+export default function SandboxChat({ page, onInteract, localOnly, externalSend }: { page: PPage; onInteract?: () => void; localOnly?: boolean; externalSend?: { text: string; nonce: number } | null }) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState("");
   const sess = useRef<Sess>({ step: "start" });
@@ -153,6 +153,17 @@ export default function SandboxChat({ page, onInteract, localOnly }: { page: PPa
       setMsgs((m) => [...m, ...localReply(page, sess.current, input)]);
     }
   }
+
+  /* Starter-question chips (owner test step) send through the same path
+   * as a typed message, once per nonce. */
+  const lastNonce = useRef(0);
+  useEffect(() => {
+    if (externalSend && externalSend.nonce !== lastNonce.current) {
+      lastNonce.current = externalSend.nonce;
+      act({ text: externalSend.text }, externalSend.text);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalSend]);
 
   return (
     <>

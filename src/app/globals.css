@@ -1442,3 +1442,30 @@ a.mini-card:hover { text-decoration: none; border-color: var(--brand); }
   .dash2-row { flex-wrap: wrap; }
   .dash2-row-time { margin-left: 19px; }
 }
+
+/* ---- Teach lessons + customer-view previews (2026-11-29) ---- */
+.teach-knows { background: var(--mist); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14.5px; color: var(--ink-soft); margin: 0 0 6px; }
+.teach-lesson { border-top: 1px solid var(--line); }
+.teach-head { width: 100%; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 15px 2px; cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
+.teach-head-main { flex: 1 1 auto; min-width: 0; }
+.teach-head-title { display: block; font-weight: 700; font-size: 16.5px; }
+.teach-head-state { display: block; color: var(--ink-faint); font-size: 13.5px; margin-top: 2px; }
+.teach-chev { flex: none; font-size: 22px; line-height: 1; color: var(--ink-faint); width: 24px; text-align: center; }
+.teach-body { display: grid; gap: 14px; padding: 2px 2px 18px; }
+@media (min-width: 880px) { .teach-body { grid-template-columns: 1fr 300px; align-items: start; } }
+.pv { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--surface); }
+.pv-head { background: var(--mist); padding: 8px 12px; font-size: 12.5px; font-weight: 700; color: var(--navy); display: flex; justify-content: space-between; gap: 8px; }
+.pv-tag { font-weight: 600; color: var(--ink-faint); }
+.pv-body { padding: 12px; display: grid; gap: 8px; background: #fbfcfe; }
+.pv-bubble { background: #eef3fa; border-radius: 14px; padding: 9px 12px; font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; max-width: 92%; color: var(--ink); }
+.pv-bubble.user { background: var(--navy); color: #fff; justify-self: end; }
+.pv-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.pv-chips span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12.5px; background: #fff; }
+.pv-label { font-size: 12.5px; color: var(--ink-faint); }
+.teach-savebar { position: sticky; bottom: 12px; z-index: 5; margin-top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; box-shadow: 0 10px 28px rgba(15, 33, 66, 0.12); }
+.teach-save-note { color: var(--ink-soft); font-size: 13.5px; }
+@media (max-width: 768px) { .teach-savebar { bottom: calc(86px + env(safe-area-inset-bottom)); } }
+.pv-chips span { overflow-wrap: anywhere; }
+.test-starters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.test-starter { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13.5px; cursor: pointer; color: var(--navy); }
+.test-starter:hover { border-color: var(--brand); }

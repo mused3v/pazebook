@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -24,6 +24,17 @@ const CAPABILITIES: { id: string; name: string; blurb: string }[] = [
 const UNANSWERED = AGENT_UNANSWERED;
 
 type StepKey = "connect" | "teach" | "choose" | "test" | "live";
+
+/** The customer's phone, in miniature — every Teach lesson shows one so
+ *  the owner sees exactly what a buyer will see while they teach. */
+function PhonePreview({ pageName, children }: { pageName: string; children: React.ReactNode }) {
+  return (
+    <div className="pv" aria-label="What your customer sees">
+      <div className="pv-head"><span>{pageName}</span><span className="pv-tag">Customer view</span></div>
+      <div className="pv-body">{children}</div>
+    </div>
+  );
+}
 
 /** Standalone add-a-Page form for an account with no Pages yet —
  *  on success the page list is refetched by reloading the setup. */
@@ -87,6 +98,10 @@ export default function PageAgentSetup() {
   const [examples, setExamples] = useState<{ Question: string; Answer: string }[]>([]);
   const [newProd, setNewProd] = useState({ Name: "", Price: "", Stock: "10" });
   const [newEx, setNewEx] = useState({ Question: "", Answer: "" });
+  // Teach step: one lesson open at a time; test step: starter-question sends.
+  const [openLesson, setOpenLesson] = useState("sell");
+  const [testSend, setTestSend] = useState<{ text: string; nonce: number } | null>(null);
+  const testNonce = useRef(0);
 
   const page = pages.find((p) => p.id === pageId) || pages[0];
   const dash = useMemo(() => (page ? demoDashboard(page) : null), [page]);
@@ -97,7 +112,7 @@ export default function PageAgentSetup() {
   useEffect(() => {
     if (!currentPageId) return;
     const src = pages.find((p) => p.id === currentPageId);
-    if (src) { setProducts(src.products); setExamples(src.examples); }
+    if (src) { setProducts(src.products); setExamples(src.examples); setBkashRule(src.config.bkashRule || ""); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPageId]);
 
@@ -221,6 +236,23 @@ export default function PageAgentSetup() {
     { id: "orders", label: "Orders", href: "/owner" },
   ];
 
+  const lessonHead = (id: string, title: string, state: string) => (
+    <button type="button" className="teach-head" onClick={() => setOpenLesson(openLesson === id ? "" : id)} aria-expanded={openLesson === id}>
+      <span className="teach-head-main">
+        <span className="teach-head-title">{title}</span>
+        <span className="teach-head-state">{state}</span>
+      </span>
+      <span className="teach-chev" aria-hidden="true">{openLesson === id ? "–" : "+"}</span>
+    </button>
+  );
+
+  const starters = [
+    ...(products[0] ? [`${products[0].Name} ache?`] : []),
+    "Delivery charge koto?",
+    "Discount hobe?",
+    ...(examples[0] ? [examples[0].Question] : []),
+  ];
+
   const stepHead = (n: number, key: StepKey, title: string, sub: string) => (
     <div className="step-head">
       <span className={done[key] ? "step-badge done" : "step-badge"} aria-hidden="true">{done[key] ? "✓" : n}</span>
@@ -274,7 +306,7 @@ export default function PageAgentSetup() {
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
           <p style={{ margin: 0 }}><Link href="/owner">← Dashboard</Link></p>
           <label className="owner-field-label" style={{ flex: "0 1 300px" }}>
-            <select className="owner-input owner-select" style={{ marginTop: 0 }} value={page.id} onChange={(e) => setPageId(e.target.value)} aria-label="My Pages">
+            <select className="owner-input owner-select" style={{ marginTop: 0 }} value={page.id} onChange={(e) => setPageId(e.target.value)} aria-label="My Pages" disabled={saving}>
               {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
@@ -402,96 +434,205 @@ export default function PageAgentSetup() {
               )}
             </div>
 
-            {/* Step 2 — Teach */}
+            {/* Step 2 — Teach: small lessons, one open at a time, each with a
+                live "customer view" so the owner sees what buyers will see. */}
             <div className="owner-card step-card">
-              {stepHead(2, "teach", "Teach your Agent", "Your catalogue, your delivery rules, your voice. It learns only from your shop.")}
-              <label className="owner-field-label" style={{ display: "block" }}>
-                Welcome message — the first thing a customer sees
-                <input className="owner-input" value={page.config.welcome} onChange={(e) => { updateConfig({ welcome: e.target.value }); setTeachSaved(false); }} placeholder="e.g. Welcome to my shop! Tap a product to order." />
-              </label>
-
-              <h4 className="agent-list-title" style={{ marginTop: 16 }}>Your catalogue — {products.length} product{products.length === 1 ? "" : "s"}</h4>
-              {products.length === 0 && (
-                <p style={{ marginTop: 4 }}>No products yet. Add your first product below — your Agent can only sell what is listed here, and it never invents a price.</p>
-              )}
-              {products.map((p, i) => (
-                <div className="prod-row" key={p.ID || i}>
-                  <input className="owner-input" value={p.Name} aria-label="Product name" placeholder="Product name"
-                    onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Name: e.target.value } : x))); setTeachSaved(false); }} />
-                  <input className="owner-input prod-num" type="number" min={0} value={p.Price || ""} aria-label="Price in BDT" placeholder="Price"
-                    onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Price: Number(e.target.value) || 0 } : x))); setTeachSaved(false); }} />
-                  <input className="owner-input prod-num" type="number" min={0} value={p.Stock ?? ""} aria-label="Stock" placeholder="Stock"
-                    onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Stock: Number(e.target.value) || 0 } : x))); setTeachSaved(false); }} />
-                  <button type="button" className="prod-del" aria-label={`Remove ${p.Name || "product"}`}
-                    onClick={() => { setProducts((ps) => ps.filter((_, j) => j !== i)); setTeachSaved(false); }}>Remove</button>
-                </div>
-              ))}
-              <div className="prod-row prod-add">
-                <input className="owner-input" value={newProd.Name} placeholder="New product name" aria-label="New product name"
-                  onChange={(e) => setNewProd({ ...newProd, Name: e.target.value })} />
-                <input className="owner-input prod-num" type="number" min={0} value={newProd.Price} placeholder="Price (BDT)" aria-label="New product price"
-                  onChange={(e) => setNewProd({ ...newProd, Price: e.target.value })} />
-                <input className="owner-input prod-num" type="number" min={0} value={newProd.Stock} placeholder="Stock" aria-label="New product stock"
-                  onChange={(e) => setNewProd({ ...newProd, Stock: e.target.value })} />
-                <button type="button" className="btn btn-outline btn-sm" disabled={!newProd.Name.trim() || !(Number(newProd.Price) > 0)}
-                  onClick={() => {
-                    setProducts((ps) => [...ps, { ID: `P-${Date.now().toString(36).toUpperCase()}`, Name: newProd.Name.trim(), Price: Number(newProd.Price), Size: "Standard", Color: "", Stock: Number(newProd.Stock) || 0 }]);
-                    setNewProd({ Name: "", Price: "", Stock: "10" }); setTeachSaved(false);
-                  }}>+ Add</button>
-              </div>
-              <p className="prod-hint">Name, price and stock are what your Agent quotes and checks. Sizes and colours are asked at order time. Everything saves with the button below.</p>
-
-              <h4 className="agent-list-title" style={{ marginTop: 16 }}>Answers you taught it</h4>
-              {examples.length === 0 && <p style={{ marginTop: 4 }}>No saved answers yet. When customers ask the same thing often, save your answer once — the Agent reuses it word for word.</p>}
-              {examples.map((x, i) => (
-                <div className="ex-row" key={i}>
-                  <div className="dash-row-main">
-                    <div className="dash-row-title" style={{ fontWeight: 500 }}>{x.Question}</div>
-                    <div className="dash-row-sub">{x.Answer}</div>
-                  </div>
-                  <button type="button" className="prod-del" aria-label="Remove answer"
-                    onClick={() => { setExamples((es) => es.filter((_, j) => j !== i)); setTeachSaved(false); }}>Remove</button>
-                </div>
-              ))}
-              <div style={{ display: "grid", gap: 8 }}>
-                <input className="owner-input" value={newEx.Question} placeholder="Customer asks… e.g. Do you deliver to Chattogram?" aria-label="Example question"
-                  onChange={(e) => setNewEx({ ...newEx, Question: e.target.value })} />
-                <input className="owner-input" value={newEx.Answer} placeholder="Your Agent answers… e.g. Yes, in 2–3 days, BDT 120." aria-label="Example answer"
-                  onChange={(e) => setNewEx({ ...newEx, Answer: e.target.value })} />
-                <p style={{ margin: 0 }}>
-                  <button type="button" className="btn btn-outline btn-sm" disabled={!newEx.Question.trim() || !newEx.Answer.trim()}
-                    onClick={() => { setExamples((es) => [...es, { Question: newEx.Question.trim(), Answer: newEx.Answer.trim() }]); setNewEx({ Question: "", Answer: "" }); setTeachSaved(false); }}>
-                    + Add answer
-                  </button>
-                </p>
-              </div>
-
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-                <label className="owner-field-label" style={{ flex: "1 1 180px" }}>
-                  Delivery — Dhaka inside (BDT)
-                  <input className="owner-input" type="number" min={0} value={page.config.deliveryInside} onChange={(e) => { updateConfig({ deliveryInside: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
-                </label>
-                <label className="owner-field-label" style={{ flex: "1 1 180px" }}>
-                  Delivery — outside Dhaka (BDT)
-                  <input className="owner-input" type="number" min={0} value={page.config.deliveryOutside} onChange={(e) => { updateConfig({ deliveryOutside: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
-                </label>
-              </div>
-              <label className="owner-field-label" style={{ display: "block", marginTop: 10 }}>
-                bKash rule
-                <input className="owner-input" placeholder="e.g. No advance inside Dhaka; BDT 200 advance by bKash for outside orders" value={bkashRule} onChange={(e) => { setBkashRule(e.target.value); setTeachSaved(false); }} />
-              </label>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
-                <span style={{ fontWeight: 600 }}>Tone</span>
-                <span className="seg" role="tablist" aria-label="Agent tone">
-                  <button className={page.config.tone === "friendly" ? "active" : ""} onClick={() => { updateConfig({ tone: "friendly" }); setTeachSaved(false); }}>Friendly</button>
-                  <button className={page.config.tone === "formal" ? "active" : ""} onClick={() => { updateConfig({ tone: "formal" }); setTeachSaved(false); }}>Formal</button>
-                  <button className={page.config.tone === "short" ? "active" : ""} onClick={() => { updateConfig({ tone: "short" }); setTeachSaved(false); }}>Short &amp; direct</button>
-                </span>
-              </div>
-              <p style={{ marginTop: 14, marginBottom: 0 }}>
-                <button className="btn btn-primary" onClick={saveTeach} disabled={saving}>{saving ? "Saving…" : "Save — teach my Agent"}</button>
-                {teachSaved && done.teach && <span style={{ marginLeft: 10, color: "var(--ink-soft)", fontSize: 14 }}>{teachMsg}</span>}
+              {stepHead(2, "teach", "Teach your Agent", "Small lessons, one at a time. Every lesson shows what your customer will see.")}
+              <p className="teach-knows">
+                Your agent knows: <strong>{products.filter((x) => x.Name.trim() && x.Price > 0).length} product{products.filter((x) => x.Name.trim() && x.Price > 0).length === 1 ? "" : "s"}</strong> · delivery{" "}
+                <strong>BDT {page.config.deliveryInside} / {page.config.deliveryOutside}</strong> ·{" "}
+                <strong>{examples.length} saved answer{examples.length === 1 ? "" : "s"}</strong> · voice{" "}
+                <strong>{page.config.tone === "formal" ? "Formal" : page.config.tone === "short" ? "Short & direct" : "Friendly"}</strong>
               </p>
+
+              {/* Lesson — Say hello */}
+              <div className="teach-lesson">
+                {lessonHead("hello", "Say hello", page.config.welcome ? "Your welcome message is set" : "The first thing a customer sees")}
+                {openLesson === "hello" && (
+                  <div className="teach-body">
+                    <div>
+                      <label className="owner-field-label" style={{ display: "block" }}>
+                        Welcome message
+                        <input className="owner-input" value={page.config.welcome} onChange={(e) => { updateConfig({ welcome: e.target.value }); setTeachSaved(false); }} placeholder="e.g. Assalamu Alaikum! Welcome to my shop — tap a product to order." />
+                      </label>
+                      <p className="prod-hint">Write it the way you greet a customer at your shop door. Your products appear under it as tap buttons — no typing needed.</p>
+                    </div>
+                    <PhonePreview pageName={page.name}>
+                      <div className="pv-bubble">{page.config.welcome || "Your welcome message appears here…"}</div>
+                      <div className="pv-chips">{(products.length ? products.slice(0, 3).map((x) => x.Name) : ["Your products"]).map((n) => <span key={n}>{n}</span>)}{products.length > 3 && <span>+{products.length - 3} more</span>}</div>
+                    </PhonePreview>
+                  </div>
+                )}
+              </div>
+
+              {/* Lesson — What you sell */}
+              <div className="teach-lesson">
+                {lessonHead("sell", "What you sell", products.length ? `${products.length} product${products.length === 1 ? "" : "s"} added` : "Nothing to sell yet — add your first product")}
+                {openLesson === "sell" && (
+                  <div className="teach-body">
+                    <div>
+                      {products.length === 0 && (
+                        <p style={{ marginTop: 0 }}>Add your first product — your Agent can only sell what is listed here, and it never invents a price.</p>
+                      )}
+                      {products.map((p, i) => (
+                        <div className="prod-row" key={p.ID || i}>
+                          <input className="owner-input" value={p.Name} aria-label="Product name" placeholder="Product name"
+                            onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Name: e.target.value } : x))); setTeachSaved(false); }} />
+                          <input className="owner-input prod-num" type="number" min={0} value={p.Price || ""} aria-label="Price in BDT" placeholder="Price"
+                            onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Price: Number(e.target.value) || 0 } : x))); setTeachSaved(false); }} />
+                          <input className="owner-input prod-num" type="number" min={0} value={p.Stock ?? ""} aria-label="Stock" placeholder="Stock"
+                            onChange={(e) => { setProducts((ps) => ps.map((x, j) => (j === i ? { ...x, Stock: Number(e.target.value) || 0 } : x))); setTeachSaved(false); }} />
+                          <button type="button" className="prod-del" aria-label={`Remove ${p.Name || "product"}`}
+                            onClick={() => { setProducts((ps) => ps.filter((_, j) => j !== i)); setTeachSaved(false); }}>Remove</button>
+                        </div>
+                      ))}
+                      <div className="prod-row prod-add">
+                        <input className="owner-input" value={newProd.Name} placeholder="New product name" aria-label="New product name"
+                          onChange={(e) => setNewProd({ ...newProd, Name: e.target.value })} />
+                        <input className="owner-input prod-num" type="number" min={0} value={newProd.Price} placeholder="Price (BDT)" aria-label="New product price"
+                          onChange={(e) => setNewProd({ ...newProd, Price: e.target.value })} />
+                        <input className="owner-input prod-num" type="number" min={0} value={newProd.Stock} placeholder="Stock" aria-label="New product stock"
+                          onChange={(e) => setNewProd({ ...newProd, Stock: e.target.value })} />
+                        <button type="button" className="btn btn-outline btn-sm" disabled={!newProd.Name.trim() || !(Number(newProd.Price) > 0)}
+                          onClick={() => {
+                            setProducts((ps) => [...ps, { ID: `P-${Date.now().toString(36).toUpperCase()}`, Name: newProd.Name.trim(), Price: Number(newProd.Price), Size: "Standard", Color: "", Stock: Number(newProd.Stock) || 0 }]);
+                            setNewProd({ Name: "", Price: "", Stock: "10" }); setTeachSaved(false);
+                          }}>+ Add</button>
+                      </div>
+                      <p className="prod-hint">Name, price and stock are what your Agent quotes and checks. Sizes and colours are asked at order time.</p>
+                    </div>
+                    <PhonePreview pageName={page.name}>
+                      {products[0] ? (
+                        <>
+                          <div className="pv-bubble">{`${products[0].Name}\nPrice: ${money(products[0].Price)}${products[0].OldPrice ? ` (age chilo ${money(products[0].OldPrice)})` : ""}\nStock: ${products[0].Stock}`}</div>
+                          <div className="pv-chips"><span>Order Now</span><span>Other Products</span></div>
+                        </>
+                      ) : (
+                        <div className="pv-bubble">Add a product and it appears here, exactly like this — name, price and stock.</div>
+                      )}
+                    </PhonePreview>
+                  </div>
+                )}
+              </div>
+
+              {/* Lesson — Delivery & payment */}
+              <div className="teach-lesson">
+                {lessonHead("delivery", "Delivery & payment", `Dhaka BDT ${page.config.deliveryInside} · outside BDT ${page.config.deliveryOutside}`)}
+                {openLesson === "delivery" && (
+                  <div className="teach-body">
+                    <div>
+                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                        <label className="owner-field-label" style={{ flex: "1 1 150px" }}>
+                          Delivery — inside Dhaka (BDT)
+                          <input className="owner-input" type="number" min={0} value={page.config.deliveryInside} onChange={(e) => { updateConfig({ deliveryInside: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
+                        </label>
+                        <label className="owner-field-label" style={{ flex: "1 1 150px" }}>
+                          Delivery — outside Dhaka (BDT)
+                          <input className="owner-input" type="number" min={0} value={page.config.deliveryOutside} onChange={(e) => { updateConfig({ deliveryOutside: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
+                        </label>
+                      </div>
+                      <label className="owner-field-label" style={{ display: "block", marginTop: 10 }}>
+                        How customers pay you
+                        <input className="owner-input" placeholder="e.g. No advance inside Dhaka; BDT 200 advance by bKash for outside orders" value={bkashRule} onChange={(e) => { setBkashRule(e.target.value); setTeachSaved(false); }} />
+                      </label>
+                      <p className="prod-hint">These numbers go into every order total your Agent shows. Change them here and every new order uses the new numbers.</p>
+                    </div>
+                    <PhonePreview pageName={page.name}>
+                      {products[0] ? (
+                        (page.config.minOrder || 0) > 0 && products[0].Price < (page.config.minOrder || 0) ? (
+                          <div className="pv-bubble">{`Dukkhito apu/bhaiya, amader minimum order ${money(page.config.minOrder || 0)} — ei product ti eka order hobe na.`}</div>
+                        ) : (
+                          <div className="pv-bubble">{`Order Summary:\n${products[0].Name} x1 — ${money(products[0].Price)}\n${(page.config.freeDeliveryAbove || 0) > 0 && products[0].Price >= (page.config.freeDeliveryAbove || 0) ? "Delivery: FREE" : `Delivery (Dhaka): ${money(page.config.deliveryInside)}`}\nTotal COD: ${money(products[0].Price + ((page.config.freeDeliveryAbove || 0) > 0 && products[0].Price >= (page.config.freeDeliveryAbove || 0) ? 0 : page.config.deliveryInside))}`}</div>
+                        )
+                      ) : (
+                        <div className="pv-bubble">{`Delivery — inside Dhaka: ${money(page.config.deliveryInside)}\nDelivery — outside Dhaka: ${money(page.config.deliveryOutside)}`}</div>
+                      )}
+                      {bkashRule ? <div className="pv-bubble">{bkashRule}</div> : null}
+                    </PhonePreview>
+                  </div>
+                )}
+              </div>
+
+              {/* Lesson — Answers you teach */}
+              <div className="teach-lesson">
+                {lessonHead("answers", "Answers you teach", examples.length ? `${examples.length} answer${examples.length === 1 ? "" : "s"} saved — reused word for word` : "Teach once, the Agent reuses it forever")}
+                {openLesson === "answers" && (
+                  <div className="teach-body">
+                    <div>
+                      {examples.length === 0 && <p style={{ marginTop: 0 }}>When customers ask the same thing often, save your answer once — the Agent reuses it word for word, never its own words.</p>}
+                      {examples.map((x, i) => (
+                        <div className="ex-row" key={i}>
+                          <div className="dash-row-main">
+                            <div className="dash-row-title" style={{ fontWeight: 500 }}>{x.Question}</div>
+                            <div className="dash-row-sub">{x.Answer}</div>
+                          </div>
+                          <button type="button" className="prod-del" aria-label="Remove answer"
+                            onClick={() => { setExamples((es) => es.filter((_, j) => j !== i)); setTeachSaved(false); }}>Remove</button>
+                        </div>
+                      ))}
+                      <div style={{ display: "grid", gap: 8 }}>
+                        <input className="owner-input" value={newEx.Question} placeholder="Customer asks… e.g. Do you deliver to Chattogram?" aria-label="Example question"
+                          onChange={(e) => setNewEx({ ...newEx, Question: e.target.value })} />
+                        <input className="owner-input" value={newEx.Answer} placeholder="Your Agent answers… e.g. Yes, in 2–3 days, BDT 120." aria-label="Example answer"
+                          onChange={(e) => setNewEx({ ...newEx, Answer: e.target.value })} />
+                        <p style={{ margin: 0 }}>
+                          <button type="button" className="btn btn-outline btn-sm" disabled={!newEx.Question.trim() || !newEx.Answer.trim()}
+                            onClick={() => { setExamples((es) => [...es, { Question: newEx.Question.trim(), Answer: newEx.Answer.trim() }]); setNewEx({ Question: "", Answer: "" }); setTeachSaved(false); }}>
+                            + Add answer
+                          </button>
+                        </p>
+                      </div>
+                    </div>
+                    <PhonePreview pageName={page.name}>
+                      {examples.length ? (
+                        <>
+                          <span className="pv-label">Your newest taught answer:</span>
+                          <div className="pv-bubble user">{examples[examples.length - 1].Question}</div>
+                          <div className="pv-bubble">{examples[examples.length - 1].Answer}</div>
+                        </>
+                      ) : (
+                        <>
+                          <span className="pv-label">A good taught answer looks like this:</span>
+                          <div className="pv-bubble user">Delivery charge koto?</div>
+                          <div className="pv-bubble">Dhaka r vitore 60 taka, baire 120 taka. Order confirm hole delivery man ke taka dilei hobe.</div>
+                        </>
+                      )}
+                    </PhonePreview>
+                  </div>
+                )}
+              </div>
+
+              {/* Lesson — Your voice */}
+              <div className="teach-lesson">
+                {lessonHead("voice", "Your voice", page.config.tone === "formal" ? "Formal" : page.config.tone === "short" ? "Short & direct" : "Friendly")}
+                {openLesson === "voice" && (
+                  <div className="teach-body">
+                    <div>
+                      <span className="seg" role="tablist" aria-label="Agent tone">
+                        <button className={page.config.tone === "friendly" ? "active" : ""} onClick={() => { updateConfig({ tone: "friendly" }); setTeachSaved(false); }}>Friendly</button>
+                        <button className={page.config.tone === "formal" ? "active" : ""} onClick={() => { updateConfig({ tone: "formal" }); setTeachSaved(false); }}>Formal</button>
+                        <button className={page.config.tone === "short" ? "active" : ""} onClick={() => { updateConfig({ tone: "short" }); setTeachSaved(false); }}>Short &amp; direct</button>
+                      </span>
+                      <p className="prod-hint">Pick the voice that sounds like you. Prices and answers never change — only the way they are said.</p>
+                    </div>
+                    <PhonePreview pageName={page.name}>
+                      <span className="pv-label">An example in this voice:</span>
+                      <div className="pv-bubble">
+                        {page.config.tone === "formal"
+                          ? `Welcome to ${page.name}. Please tap a product to place your order.`
+                          : page.config.tone === "short"
+                            ? "Tap a product to order."
+                            : `Assalamu Alaikum! ${page.name} e shagotom — order korte product ta tap korun.`}
+                      </div>
+                    </PhonePreview>
+                  </div>
+                )}
+              </div>
+
+              <div className="teach-savebar">
+                <button className="btn btn-primary" onClick={saveTeach} disabled={saving}>{saving ? "Saving…" : "Save — teach my Agent"}</button>
+                <span className="teach-save-note">{teachSaved && done.teach ? teachMsg : "One save teaches every lesson at once."}</span>
+              </div>
             </div>
 
             {/* Step 3 — Choose */}
@@ -520,8 +661,14 @@ export default function PageAgentSetup() {
             {/* Step 4 — Test */}
             <div className="owner-card step-card">
               {stepHead(4, "test", "Test your Agent", "Play buyer with your own products. This is exactly how your customers will feel it.")}
+              <div className="test-starters">
+                <span className="pv-label">Try asking:</span>
+                {starters.map((q) => (
+                  <button key={q} type="button" className="test-starter" onClick={() => { testNonce.current += 1; setTestSend({ text: q, nonce: testNonce.current }); }}>{q}</button>
+                ))}
+              </div>
               <div className="chat-card" style={{ marginTop: 6 }}>
-                <SandboxChat page={page} onInteract={() => mark("test")} />
+                <SandboxChat page={page} onInteract={() => mark("test")} externalSend={testSend} />
               </div>
               {done.test && <p style={{ marginBottom: 0, marginTop: 10 }}>You have tested your Agent. You can keep testing any time.</p>}
             </div>
