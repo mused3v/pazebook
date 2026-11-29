@@ -102,6 +102,12 @@ export default function PageAgentSetup() {
   const [openLesson, setOpenLesson] = useState("sell");
   const [testSend, setTestSend] = useState<{ text: string; nonce: number } | null>(null);
   const testNonce = useRef(0);
+  // Dirty-guard: snapshot of the Teach fields as last loaded/saved; the
+  // Page switcher warns instead of silently discarding unsaved edits.
+  const [teachSnapshot, setTeachSnapshot] = useState("");
+  function teachKeyNow(cfg: PPage["config"], rule: string, prods: PProduct[], exs: { Question: string; Answer: string }[]) {
+    return JSON.stringify({ welcome: cfg.welcome, deliveryInside: cfg.deliveryInside, deliveryOutside: cfg.deliveryOutside, bkashRule: rule, tone: cfg.tone, products: prods, examples: exs });
+  }
 
   const page = pages.find((p) => p.id === pageId) || pages[0];
   const dash = useMemo(() => (page ? demoDashboard(page) : null), [page]);
@@ -112,7 +118,7 @@ export default function PageAgentSetup() {
   useEffect(() => {
     if (!currentPageId) return;
     const src = pages.find((p) => p.id === currentPageId);
-    if (src) { setProducts(src.products); setExamples(src.examples); setBkashRule(src.config.bkashRule || ""); }
+    if (src) { setProducts(src.products); setExamples(src.examples); setBkashRule(src.config.bkashRule || ""); setTeachSnapshot(teachKeyNow(src.config, src.config.bkashRule || "", src.products, src.examples)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPageId]);
 
@@ -180,6 +186,7 @@ export default function PageAgentSetup() {
     setSaving(false);
     if (r?.live) { applyLivePage(r.page); setTeachMsg("Saved to your Page — it survives a reload. Try it in Step 4 — delivery totals and tone use these settings."); }
     else setTeachMsg("Saved on this device only — the backend is offline, so it will not survive a reload. Try it in Step 4 — delivery totals and tone use these settings.");
+    setTeachSnapshot(teachKeyNow(page.config, bkashRule, cleanProducts, cleanExamples));
     mark("teach"); setTeachSaved(true);
   }
 
@@ -306,7 +313,13 @@ export default function PageAgentSetup() {
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
           <p style={{ margin: 0 }}><Link href="/owner">← Dashboard</Link></p>
           <label className="owner-field-label" style={{ flex: "0 1 300px" }}>
-            <select className="owner-input owner-select" style={{ marginTop: 0 }} value={page.id} onChange={(e) => setPageId(e.target.value)} aria-label="My Pages" disabled={saving}>
+            <select className="owner-input owner-select" style={{ marginTop: 0 }} value={page.id} onChange={(e) => {
+              const next = e.target.value;
+              if (next !== page.id && teachSnapshot && teachSnapshot !== teachKeyNow(page.config, bkashRule, products, examples)) {
+                if (!window.confirm("You have changes for this Page that are not saved yet. Switch to the other Page without saving them?")) { e.target.value = page.id; return; }
+              }
+              setPageId(next);
+            }} aria-label="My Pages" disabled={saving}>
               {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
