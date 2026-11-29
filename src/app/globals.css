@@ -1203,6 +1203,12 @@ a.mini-card:hover { text-decoration: none; border-color: var(--brand); }
   box-shadow: 0 34px 70px -28px rgba(15, 33, 66, 0.35);
   padding: 28px 30px 22px; text-align: left; z-index: 80; opacity: 1;
 }
+/* Invisible hover bridge across the 10px gap above the panel: without
+   it the pointer crosses dead space between the bar and the panel and
+   the bar's mouseleave closes the menu before the pointer arrives. */
+.mega::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 16px;
+}
 .mega-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1.15fr; gap: 28px; }
 .mega-col-head {
   font-size: 12px; font-weight: 700; letter-spacing: 0.14em;

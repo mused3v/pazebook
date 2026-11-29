@@ -207,7 +207,7 @@ export default function Header() {
           </nav>
 
           {megaOpen && (
-            <div className="mega">
+            <div className="mega" onMouseEnter={() => setMegaOpen(true)}>
               <div className="mega-grid">
                 {MEGA_COLS.map((col) => (
                   <div key={col.head}>
