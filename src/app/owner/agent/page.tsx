@@ -25,6 +25,10 @@ const UNANSWERED = AGENT_UNANSWERED;
 
 type StepKey = "connect" | "teach" | "choose" | "test" | "live";
 
+const STEP_ORDER: StepKey[] = ["connect", "teach", "choose", "test", "live"];
+const STEP_TITLES: Record<StepKey, string> = { connect: "Connect", teach: "Teach", choose: "Choose jobs", test: "Test", live: "Go Live" };
+const STEP_SUBS: Record<StepKey, string> = { connect: "Link your Page", teach: "Products, delivery, voice", choose: "What it may do", test: "Play buyer first", live: "Turn it on" };
+
 /** The customer's phone, in miniature — every Teach lesson shows one so
  *  the owner sees exactly what a buyer will see while they teach. */
 function PhonePreview({ pageName, children }: { pageName: string; children: React.ReactNode }) {
@@ -102,11 +106,14 @@ export default function PageAgentSetup() {
   const [openLesson, setOpenLesson] = useState("sell");
   const [testSend, setTestSend] = useState<{ text: string; nonce: number } | null>(null);
   const testNonce = useRef(0);
+  // Setup shell: one step on screen at a time, chosen from the side rail.
+  const [activeStep, setActiveStep] = useState<StepKey>("connect");
+  const stepInit = useRef(false);
   // Dirty-guard: snapshot of the Teach fields as last loaded/saved; the
   // Page switcher warns instead of silently discarding unsaved edits.
   const [teachSnapshot, setTeachSnapshot] = useState("");
   function teachKeyNow(cfg: PPage["config"], rule: string, prods: PProduct[], exs: { Question: string; Answer: string }[]) {
-    return JSON.stringify({ welcome: cfg.welcome, deliveryInside: cfg.deliveryInside, deliveryOutside: cfg.deliveryOutside, bkashRule: rule, tone: cfg.tone, products: prods, examples: exs });
+    return JSON.stringify({ welcome: cfg.welcome, deliveryInside: cfg.deliveryInside, deliveryOutside: cfg.deliveryOutside, bkashRule: rule, tone: cfg.tone, deliveryEtaInside: cfg.deliveryEtaInside, deliveryEtaOutside: cfg.deliveryEtaOutside, advanceOutside: cfg.advanceOutside, freeDeliveryAbove: cfg.freeDeliveryAbove, minOrder: cfg.minOrder, discountAllowed: cfg.discountAllowed, maxDiscountPct: cfg.maxDiscountPct, negotiationStyle: cfg.negotiationStyle, returnPolicy: cfg.returnPolicy, replyLength: cfg.replyLength, emojiUse: cfg.emojiUse, products: prods, examples: exs });
   }
 
   const page = pages.find((p) => p.id === pageId) || pages[0];
@@ -166,6 +173,17 @@ export default function PageAgentSetup() {
   if (!page || !dash) return <div className="wrap"><section className="section">Loading…</section></div>;
 
   const completed = Object.values(done).filter(Boolean).length;
+  const stepIdx = STEP_ORDER.indexOf(activeStep);
+  const prevStep = stepIdx > 0 ? STEP_ORDER[stepIdx - 1] : null;
+  const nextStep = stepIdx < STEP_ORDER.length - 1 ? STEP_ORDER[stepIdx + 1] : null;
+
+  // Land on the first step that still needs doing, once, after load.
+  useEffect(() => {
+    if (!loaded || stepInit.current) return;
+    stepInit.current = true;
+    setActiveStep(!done.connect ? "connect" : !done.teach ? "teach" : !done.choose ? "choose" : !done.test ? "test" : "live");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
   const pct = Math.round((completed / 5) * 100);
   const chosenCaps = CAPABILITIES.filter((c) => caps[c.id]);
 
@@ -181,6 +199,10 @@ export default function PageAgentSetup() {
     const patch = {
       welcome: page.config.welcome, deliveryInside: page.config.deliveryInside, deliveryOutside: page.config.deliveryOutside,
       bkashRule, tone: page.config.tone, products: cleanProducts, examples: cleanExamples,
+      deliveryEtaInside: page.config.deliveryEtaInside, deliveryEtaOutside: page.config.deliveryEtaOutside,
+      advanceOutside: page.config.advanceOutside, freeDeliveryAbove: page.config.freeDeliveryAbove, minOrder: page.config.minOrder,
+      discountAllowed: page.config.discountAllowed, maxDiscountPct: page.config.maxDiscountPct, negotiationStyle: page.config.negotiationStyle,
+      returnPolicy: page.config.returnPolicy, replyLength: page.config.replyLength, emojiUse: page.config.emojiUse,
     };
     const r = await patchPageConfig(page.id, patch);
     setSaving(false);
@@ -279,9 +301,9 @@ export default function PageAgentSetup() {
       </div>
 
       <section className="section owner-section" style={{ paddingBottom: 24 }}>
-        <div className="page-head-x">
-          <h1>Your Page, now Agentic.</h1>
-          <p>An AI agent that answers messages, takes orders, and grows your Page — trained only on your shop.</p>
+        <div className="setup-title-row">
+          <h1 className="setup-title">Page Agent setup</h1>
+          <span className="setup-title-sub">Trained only on your shop — {page.name}</span>
         </div>
         <OwnerTabs active="agent" />
         {welcome && (
@@ -421,23 +443,33 @@ export default function PageAgentSetup() {
         ) : (
           /* ---------------- Onboarding: 5 steps ---------------- */
           <>
-            <div className="owner-card" style={{ marginTop: 18 }}>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
-                <strong>Your Agent is {pct}% ready</strong>
-                <span style={{ color: "var(--ink-faint)", fontSize: 13.5 }}>{completed} of 5 steps</span>
-              </div>
-              <div className="agent-progress-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Agent setup progress">
+            <div className="setup-strip">
+              <strong>Your Agent is {pct}% ready</strong>
+              <div className="agent-progress-track setup-strip-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Agent setup progress">
                 <span className="agent-progress-fill" style={{ width: `${pct}%` }} />
               </div>
+              <span className="setup-strip-count">{completed} of 5 steps</span>
               {status !== "off" && (
-                <p style={{ marginBottom: 0 }}>
-                  Your Agent is {status}. <button className="text-link-btn" onClick={() => setShowSetup(false)}>Back to control room →</button>
-                </p>
+                <button className="text-link-btn" onClick={() => setShowSetup(false)}>Back to control room →</button>
               )}
             </div>
 
+            <div className="setup-shell">
+              <nav className="setup-rail" aria-label="Setup steps">
+                {STEP_ORDER.map((k, i) => (
+                  <button key={k} type="button" className={activeStep === k ? "setup-rail-item active" : "setup-rail-item"} onClick={() => setActiveStep(k)} aria-current={activeStep === k ? "step" : undefined}>
+                    <span className={done[k] ? "step-badge done" : "step-badge"} aria-hidden="true">{done[k] ? "✓" : i + 1}</span>
+                    <span className="setup-rail-text">
+                      <span className="setup-rail-title">{STEP_TITLES[k]}</span>
+                      <span className="setup-rail-sub">{STEP_SUBS[k]}</span>
+                    </span>
+                  </button>
+                ))}
+              </nav>
+              <div className="owner-card setup-panel">
+
             {/* Step 1 — Connect */}
-            <div className="owner-card step-card">
+            {activeStep === "connect" && (<div className="setup-step">
               {stepHead(1, "connect", "Connect your Page", "The official Facebook connect — you log in on Facebook and tap Allow.")}
               <p>We never ask for your Facebook password or any key. You can disconnect any time.</p>
               {done.connect ? (
@@ -445,11 +477,10 @@ export default function PageAgentSetup() {
               ) : (
                 <button className="btn btn-primary" onClick={connect}>Connect with Facebook</button>
               )}
-            </div>
+            </div>)}
 
-            {/* Step 2 — Teach: small lessons, one open at a time, each with a
-                live "customer view" so the owner sees what buyers will see. */}
-            <div className="owner-card step-card">
+            {/* Step 2 — Teach: small lessons with live customer views. */}
+            {activeStep === "teach" && (<div className="setup-step">
               {stepHead(2, "teach", "Teach your Agent", "Small lessons, one at a time. Every lesson shows what your customer will see.")}
               <p className="teach-knows">
                 Your agent knows: <strong>{products.filter((x) => x.Name.trim() && x.Price > 0).length} product{products.filter((x) => x.Name.trim() && x.Price > 0).length === 1 ? "" : "s"}</strong> · delivery{" "}
@@ -548,6 +579,20 @@ export default function PageAgentSetup() {
                         How customers pay you
                         <input className="owner-input" placeholder="e.g. No advance inside Dhaka; BDT 200 advance by bKash for outside orders" value={bkashRule} onChange={(e) => { setBkashRule(e.target.value); setTeachSaved(false); }} />
                       </label>
+                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
+                        <label className="owner-field-label" style={{ flex: "1 1 150px" }}>
+                          Delivery time — inside Dhaka
+                          <input className="owner-input" value={page.config.deliveryEtaInside || ""} placeholder="e.g. Same day" onChange={(e) => { updateConfig({ deliveryEtaInside: e.target.value }); setTeachSaved(false); }} />
+                        </label>
+                        <label className="owner-field-label" style={{ flex: "1 1 150px" }}>
+                          Delivery time — outside Dhaka
+                          <input className="owner-input" value={page.config.deliveryEtaOutside || ""} placeholder="e.g. 2–3 days" onChange={(e) => { updateConfig({ deliveryEtaOutside: e.target.value }); setTeachSaved(false); }} />
+                        </label>
+                      </div>
+                      <label className="owner-field-label" style={{ display: "block", marginTop: 10 }}>
+                        Advance for outside-Dhaka orders (BDT, 0 = none)
+                        <input className="owner-input" type="number" min={0} value={page.config.advanceOutside ?? 0} onChange={(e) => { updateConfig({ advanceOutside: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
+                      </label>
                       <p className="prod-hint">These numbers go into every order total your Agent shows. Change them here and every new order uses the new numbers.</p>
                     </div>
                     <PhonePreview pageName={page.name}>
@@ -561,6 +606,53 @@ export default function PageAgentSetup() {
                         <div className="pv-bubble">{`Delivery — inside Dhaka: ${money(page.config.deliveryInside)}\nDelivery — outside Dhaka: ${money(page.config.deliveryOutside)}`}</div>
                       )}
                       {bkashRule ? <div className="pv-bubble">{bkashRule}</div> : null}
+                    </PhonePreview>
+                  </div>
+                )}
+              </div>
+
+              {/* Lesson — Offers & rules */}
+              <div className="teach-lesson">
+                {lessonHead("offers", "Offers & rules", page.config.discountAllowed ? `Discount up to ${page.config.maxDiscountPct || 0}% allowed` : "Fixed prices — no discounts")}
+                {openLesson === "offers" && (
+                  <div className="teach-body">
+                    <div>
+                      <label className="owner-toggle">
+                        <input type="checkbox" checked={Boolean(page.config.discountAllowed)} onChange={(e) => { updateConfig({ discountAllowed: e.target.checked }); setTeachSaved(false); }} aria-label="Allow discounts" />
+                        Allow discounts
+                      </label>
+                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+                        <label className="owner-field-label" style={{ flex: "1 1 140px" }}>
+                          Biggest discount (%)
+                          <input className="owner-input" type="number" min={0} max={90} value={page.config.maxDiscountPct ?? 0} disabled={!page.config.discountAllowed} onChange={(e) => { updateConfig({ maxDiscountPct: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
+                        </label>
+                        <label className="owner-field-label" style={{ flex: "1 1 140px" }}>
+                          Free delivery above (BDT, 0 = off)
+                          <input className="owner-input" type="number" min={0} value={page.config.freeDeliveryAbove ?? 0} onChange={(e) => { updateConfig({ freeDeliveryAbove: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
+                        </label>
+                        <label className="owner-field-label" style={{ flex: "1 1 140px" }}>
+                          Minimum order (BDT, 0 = off)
+                          <input className="owner-input" type="number" min={0} value={page.config.minOrder ?? 0} onChange={(e) => { updateConfig({ minOrder: Number(e.target.value) || 0 }); setTeachSaved(false); }} />
+                        </label>
+                      </div>
+                      {page.config.discountAllowed && (
+                        <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
+                          <span style={{ fontWeight: 600 }}>If a customer pushes for more</span>
+                          <span className="seg" role="tablist" aria-label="Negotiation style">
+                            <button className={page.config.negotiationStyle !== "flexible" ? "active" : ""} onClick={() => { updateConfig({ negotiationStyle: "fixed" }); setTeachSaved(false); }}>Best price at once</button>
+                            <button className={page.config.negotiationStyle === "flexible" ? "active" : ""} onClick={() => { updateConfig({ negotiationStyle: "flexible" }); setTeachSaved(false); }}>Meet halfway first</button>
+                          </span>
+                        </div>
+                      )}
+                      <label className="owner-field-label" style={{ display: "block", marginTop: 12 }}>
+                        Return policy — answered in your exact words
+                        <input className="owner-input" value={page.config.returnPolicy || ""} placeholder="e.g. Damaged item? Send a photo within 2 days — we replace it free." onChange={(e) => { updateConfig({ returnPolicy: e.target.value }); setTeachSaved(false); }} />
+                      </label>
+                      <p className="prod-hint">Your Agent never goes past these limits — not even if a customer insists.</p>
+                    </div>
+                    <PhonePreview pageName={page.name}>
+                      <div className="pv-bubble user">Discount hobe?</div>
+                      <div className="pv-bubble">{page.config.discountAllowed ? `Apnar jonno sorbosheesh ${page.config.maxDiscountPct || 0}% discount dite parbo — eta amar last offer.` : "Dukkhito apu/bhaiya, ei product e discount nei — dam fixed."}</div>
                     </PhonePreview>
                   </div>
                 )}
@@ -627,6 +719,18 @@ export default function PageAgentSetup() {
                         <button className={page.config.tone === "short" ? "active" : ""} onClick={() => { updateConfig({ tone: "short" }); setTeachSaved(false); }}>Short &amp; direct</button>
                       </span>
                       <p className="prod-hint">Pick the voice that sounds like you. Prices and answers never change — only the way they are said.</p>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14, flexWrap: "wrap" }}>
+                        <span style={{ fontWeight: 600 }}>Reply length</span>
+                        <span className="seg" role="tablist" aria-label="Reply length">
+                          <button className={page.config.replyLength === "short" ? "active" : ""} onClick={() => { updateConfig({ replyLength: "short" }); setTeachSaved(false); }}>Short</button>
+                          <button className={page.config.replyLength !== "short" && page.config.replyLength !== "detailed" ? "active" : ""} onClick={() => { updateConfig({ replyLength: "balanced" }); setTeachSaved(false); }}>Balanced</button>
+                          <button className={page.config.replyLength === "detailed" ? "active" : ""} onClick={() => { updateConfig({ replyLength: "detailed" }); setTeachSaved(false); }}>Detailed</button>
+                        </span>
+                      </div>
+                      <label className="owner-toggle" style={{ marginTop: 12 }}>
+                        <input type="checkbox" checked={page.config.emojiUse !== false} onChange={(e) => { updateConfig({ emojiUse: e.target.checked }); setTeachSaved(false); }} aria-label="Use emoji in celebrations" />
+                        A little emoji when an order is confirmed 🎉
+                      </label>
                     </div>
                     <PhonePreview pageName={page.name}>
                       <span className="pv-label">An example in this voice:</span>
@@ -646,10 +750,10 @@ export default function PageAgentSetup() {
                 <button className="btn btn-primary" onClick={saveTeach} disabled={saving}>{saving ? "Saving…" : "Save — teach my Agent"}</button>
                 <span className="teach-save-note">{teachSaved && done.teach ? teachMsg : "One save teaches every lesson at once."}</span>
               </div>
-            </div>
+            </div>)}
 
             {/* Step 3 — Choose */}
-            <div className="owner-card step-card">
+            {activeStep === "choose" && (<div className="setup-step">
               {stepHead(3, "choose", "Choose what it can do", "Nothing turns on by itself. You pick every job.")}
               <div>
                 {CAPABILITIES.map((c) => (
@@ -669,10 +773,10 @@ export default function PageAgentSetup() {
                 <button className="btn btn-primary" onClick={saveChoices} disabled={saving}>{saving ? "Saving…" : "Save choices"}</button>
                 <span style={{ marginLeft: 10, color: "var(--ink-soft)", fontSize: 14 }}>{chosenCaps.length} of {CAPABILITIES.length} jobs selected{saveMsg && done.choose ? ` · ${saveMsg}` : ""}</span>
               </p>
-            </div>
+            </div>)}
 
             {/* Step 4 — Test */}
-            <div className="owner-card step-card">
+            {activeStep === "test" && (<div className="setup-step">
               {stepHead(4, "test", "Test your Agent", "Play buyer with your own products. This is exactly how your customers will feel it.")}
               <div className="test-starters">
                 <span className="pv-label">Try asking:</span>
@@ -684,10 +788,10 @@ export default function PageAgentSetup() {
                 <SandboxChat page={page} onInteract={() => mark("test")} externalSend={testSend} />
               </div>
               {done.test && <p style={{ marginBottom: 0, marginTop: 10 }}>You have tested your Agent. You can keep testing any time.</p>}
-            </div>
+            </div>)}
 
             {/* Step 5 — Go Live */}
-            <div className="owner-card step-card">
+            {activeStep === "live" && (<div className="setup-step">
               {stepHead(5, "live", "Go Live", "One tap when you are ready. Pause any time.")}
               <div className="owner-grid" style={{ gap: 12 }}>
                 <div>
@@ -710,6 +814,13 @@ export default function PageAgentSetup() {
                 <button className="btn btn-primary" disabled={completed < 4} onClick={activate}>Activate my Agent</button>
                 {completed < 4 && <span style={{ marginLeft: 10, color: "var(--ink-soft)", fontSize: 14 }}>Finish steps 1–4 first — {completed} of 4 done.</span>}
               </p>
+            </div>)}
+
+            <div className="setup-nav-row">
+              {prevStep ? <button type="button" className="btn btn-outline" onClick={() => setActiveStep(prevStep)}>← Back</button> : <span />}
+              {nextStep && <button type="button" className="btn btn-primary" onClick={() => setActiveStep(nextStep)}>Continue →</button>}
+            </div>
+              </div>
             </div>
             {live && <p className="dash-foot">Connected to the platform API.</p>}
           </>

@@ -1469,3 +1469,27 @@ a.mini-card:hover { text-decoration: none; border-color: var(--brand); }
 .test-starters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 .test-starter { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13.5px; cursor: pointer; color: var(--navy); }
 .test-starter:hover { border-color: var(--brand); }
+
+/* ---- Setup shell: rail + one panel (2026-11-29 redesign) ---- */
+.setup-title-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.setup-title { font-size: 24px; margin: 0; letter-spacing: -0.01em; }
+.setup-title-sub { color: var(--ink-faint); font-size: 14px; }
+.setup-strip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+.setup-strip-track { flex: 1 1 160px; margin-top: 0; }
+.setup-strip-count { color: var(--ink-faint); font-size: 13.5px; }
+.setup-shell { display: grid; gap: 14px; margin-top: 14px; align-items: start; }
+@media (min-width: 900px) { .setup-shell { grid-template-columns: 232px 1fr; } }
+.setup-rail { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+@media (min-width: 900px) { .setup-rail { flex-direction: column; overflow: visible; position: sticky; top: 76px; } }
+.setup-rail-item { display: flex; align-items: center; gap: 10px; flex: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; font: inherit; text-align: left; color: var(--ink); }
+@media (min-width: 900px) { .setup-rail-item { width: 100%; } }
+.setup-rail-item.active { border-color: var(--navy); box-shadow: inset 3px 0 0 var(--navy); }
+.setup-rail-text { display: grid; }
+.setup-rail-title { font-weight: 700; font-size: 14.5px; line-height: 1.2; }
+.setup-rail-sub { color: var(--ink-faint); font-size: 12px; white-space: nowrap; }
+@media (max-width: 899px) { .setup-rail-sub { display: none; } }
+.setup-panel { margin-top: 0; }
+.setup-step { animation: setup-in 0.18s ease-out; }
+@keyframes setup-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .setup-step { animation: none; } }
+.setup-nav-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
