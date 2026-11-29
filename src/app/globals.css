@@ -1178,7 +1178,7 @@ a.mini-card:hover { text-decoration: none; border-color: var(--brand); }
 .hero-agency .serif-sub { max-width: 620px; margin: 22px auto 0; }
 .hero-agency .hero-cta-row { margin-top: 30px; }
 .hero-agency .hero-cta-main .btn { border-radius: 999px; min-height: 56px; padding: 14px 30px; }
-.btn-navy { background: var(--navy); color: #fff; border: 1px solid var(--navy); }
+.btn-navy { background: var(--navy); color: #fff; border: 1px solid var(--navy); border-radius: 999px; }
 .btn-navy:hover { background: var(--navy-deep); text-decoration: none; }
 .hero-proof {
   display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;

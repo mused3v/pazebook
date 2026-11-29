@@ -94,6 +94,37 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Live demonstration — visitors talk to the sample shop's agent
+          themselves. This is a product demo, not monitoring: no owner
+          data, just the agent doing its sales job in the open. */}
+      <section className="section">
+        <div className="wrap">
+          <p className="eyebrow">Demonstration</p>
+          <h2 className="section-title">Try the agent yourself</h2>
+          <p className="section-sub" style={{ maxWidth: 680 }}>
+            This is our sample shop, Style Mart BD, with its Page Agent switched on.
+            Tap like a customer — pick a product, choose size and quantity, confirm a
+            cash-on-delivery order. Your own agent learns <em>your</em> catalogue,
+            your tone and your delivery charges the same way.
+          </p>
+          <div className="gs-grid" style={{ marginTop: 18 }}>
+            <div className="owner-card chat-card">
+              <SandboxChat page={shop} localOnly />
+            </div>
+            <div>
+              <div className="gs-steps">
+                <div className="gs-step"><span className="gs-num">1</span><div><strong>Tap, don&apos;t type</strong><p>Customers tap products and options — the only typing is name, phone and address at the end.</p></div></div>
+                <div className="gs-step"><span className="gs-num">2</span><div><strong>Real totals</strong><p>Price × quantity + your delivery charge, confirmed before the order is placed — no invented numbers.</p></div></div>
+                <div className="gs-step"><span className="gs-num">3</span><div><strong>Yours is trained on you</strong><p>This demo runs the sample shop. A live agent answers only from its owner&apos;s catalogue and rules, and hands hard questions to the owner.</p></div></div>
+              </div>
+              <p style={{ marginTop: 18 }}>
+                <StartAgentLink className="btn btn-navy">Start your Page Agent</StartAgentLink>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* How it starts — the 5 onboarding steps */}
       <section className="section band-white">
         <div className="wrap">

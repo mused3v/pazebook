@@ -48,7 +48,7 @@ export function localReply(page: PPage, s: Sess, input: { payload?: string; text
 
 /** Tap-first sandbox chat for one Page. Tries the platform API first,
  *  falls back to the local engine. onInteract fires on every buyer action. */
-export default function SandboxChat({ page, onInteract }: { page: PPage; onInteract?: () => void }) {
+export default function SandboxChat({ page, onInteract, localOnly }: { page: PPage; onInteract?: () => void; localOnly?: boolean }) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState("");
   const sess = useRef<Sess>({ step: "start" });
@@ -64,7 +64,7 @@ export default function SandboxChat({ page, onInteract }: { page: PPage; onInter
   async function act(input: { payload?: string; text?: string }, label?: string) {
     onInteract?.();
     if (label) setMsgs((m) => [...m, { from: "user", text: label }]);
-    const apiReplies = await sandboxChat(page.id, input);
+    const apiReplies = localOnly ? null : await sandboxChat(page.id, input);
     if (apiReplies) {
       setMsgs((m) => [...m, ...apiReplies.map((r) => ({ from: "bot" as const, text: r.text, quick: r.quickReplies }))]);
     } else {
